@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AE86 极速叮叮 · 在线交互演示（带声音）</title>
+  <link rel="icon" type="image/png" href="./app_icon.png" />
+  <style>
+    :root {
+      --ink-black: #0d0d0f;
+      --panel-dark: #1a1a1f;
+      --paper-white: #f5f5f0;
+      --trueno-red: #e61f2b;
+      --amber-glow: #ffc214;
+      --dim-gray: #8c8c94;
+      --active-green: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #1d1d24 0%, #09090b 70%);
+      color: var(--paper-white);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 48px;
+    }
+
+    .top-hero {
+      max-width: 1020px;
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 24px;
+      padding: 16px 20px;
+      background: var(--panel-dark);
+      border: 2.5px solid var(--paper-white);
+      box-shadow: 6px 6px 0 #000;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand img {
+      width: 52px;
+      height: 52px;
+      border: 2px solid var(--paper-white);
+      background: #000;
+    }
+
+    .brand h1 {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+    }
+
+    .brand p {
+      font-size: 13px;
+      color: var(--dim-gray);
+      margin-top: 2px;
+    }
+
+    .hero-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn-link {
+      text-decoration: none;
+      font-weight: 900;
+      font-size: 13px;
+      padding: 10px 16px;
+      border: 2px solid var(--paper-white);
+      transition: transform 0.1s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-link:hover {
+      transform: translate(-1px, -1px);
+    }
+
+    .btn-download {
+      background: var(--trueno-red);
+      color: var(--paper-white);
+    }
+
+    .btn-github {
+      background: var(--paper-white);
+      color: var(--ink-black);
+    }
+
+    .workspace {
+      max-width: 1020px;
+      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(320px, 380px) 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+    }
+
+    /* Android Phone Frame */
+    .phone-frame {
+      width: 100%;
+      max-width: 380px;
+      background: #141418;
+      border: 4px solid #303038;
+      border-radius: 34px;
+      padding: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .phone-screen {
+      position: relative;
+      width: 100%;
+      min-height: 700px;
+      background: var(--ink-black);
+      border-radius: 24px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px;
+      gap: 10px;
+      border: 2px solid #222;
+    }
+
+    #speedLinesCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .overspeed-vignette {
+      position: absolute;
+      inset: 0;
+      border: 8px solid rgba(230, 31, 43, 0);
+      pointer-events: none;
+      z-index: 5;
+      border-radius: 22px;
+      transition: border-color 0.12s ease;
+    }
+
+    .overspeed-vignette.active {
+      border-color: rgba(230, 31, 43, 0.5);
+    }
+
+    .overspeed-vignette.pulse {
+      border-color: rgba(230, 31, 43, 0.96);
+    }
+
+    .screen-layer {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .manga-panel {
+      background: var(--panel-dark);
+      border: 2.5px solid var(--paper-white);
+      box-shadow: 4px 4px 0 #000;
+    }
+
+    .manga-panel.danger {
+      border-color: var(--trueno-red);
+    }
+
+    .header-panel {
+      background: var(--paper-white);
+      color: var(--ink-black);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .header-title {
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .header-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      font-weight: 800;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: rgba(13, 13, 15, 0.78);
+      margin-top: 3px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber-glow);
+      display: inline-block;
+    }
+
+    .status-dot.running {
+      background: var(--active-green);
+    }
+
+    .header-badge {
+      background: var(--ink-black);
+      color: var(--paper-white);
+      font-size: 11px;
+      font-weight: 900;
+      padding: 6px 10px;
+      border: none;
+      cursor: pointer;
+    }
+
+    .gauge-panel {
+      background: rgba(26, 26, 31, 0.92);
+      padding: 8px 10px 6px;
+      position: relative;
+    }
+
+    .gauge-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 9px;
+      font-weight: 900;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--dim-gray);
+      margin-bottom: 2px;
+    }
+
+    .gauge-meta .sound-label {
+      color: var(--amber-glow);
+      font-family: inherit;
+      max-width: 145px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .gauge-wrap {
+      position: relative;
+      width: 100%;
+      height: 256px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #gaugeCanvas {
+      width: 270px;
+      height: 256px;
+    }
+
+    .gauge-center {
+      position: absolute;
+      text-align: center;
+      pointer-events: none;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -52%);
+    }
+
+    .gauge-model {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 2.2px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--dim-gray);
+    }
+
+    .gauge-model.danger {
+      color: var(--trueno-red);
+    }
+
+    .gauge-speed {
+      font-size: 74px;
+      line-height: 1.02;
+      font-weight: 900;
+      font-style: italic;
+      color: var(--paper-white);
+      text-shadow: 4px 4px 0 #000;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gauge-speed.danger {
+      color: var(--trueno-red);
+      text-shadow: 4px 4px 0 rgba(230, 31, 43, 0.55);
+    }
+
+    .gauge-unit {
+      font-size: 15px;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 2.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: rgba(245, 245, 240, 0.85);
+    }
+
+    .gauge-unit.danger {
+      color: var(--amber-glow);
+    }
+
+    .sfx-banner {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-4deg) scale(1);
+      background: var(--trueno-red);
+      color: var(--paper-white);
+      border: 2px solid var(--paper-white);
+      padding: 5px 12px;
+      font-size: 14px;
+      font-weight: 900;
+      font-style: italic;
+      white-space: nowrap;
+      display: none;
+      transition: transform 0.12s ease;
+    }
+
+    .sfx-banner.visible {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sfx-banner.pulse {
+      transform: translateX(-50%) rotate(-4deg) scale(1.12);
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .telemetry-cell {
+      padding: 8px 4px;
+      text-align: center;
+      border-color: rgba(245, 245, 240, 0.85);
+      cursor: pointer;
+    }
+
+    .telemetry-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--dim-gray);
+    }
+
+    .telemetry-val {
+      font-size: 19px;
+      font-weight: 900;
+      font-style: italic;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .telemetry-unit {
+      font-size: 9px;
+      font-style: normal;
+      color: var(--dim-gray);
+      margin-left: 2px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .phone-slider-box {
+      padding: 8px 10px;
+      border-color: var(--amber-glow);
+    }
+
+    .slider-row-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--trueno-red);
+      cursor: pointer;
+    }
+
+    .phone-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .btn-primary-phone {
+      width: 100%;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 900;
+      font-style: italic;
+      border: 2.5px solid var(--paper-white);
+      background: var(--paper-white);
+      color: var(--ink-black);
+      cursor: pointer;
+    }
+
+    .btn-primary-phone.active {
+      background: var(--trueno-red);
+      color: var(--paper-white);
+    }
+
+    .phone-sub-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-sub-phone {
+      padding: 10px;
+      font-size: 12px;
+      font-weight: 900;
+      background: var(--panel-dark);
+      color: var(--paper-white);
+      border: 2px solid rgba(245, 245, 240, 0.75);
+      cursor: pointer;
+    }
+
+    .btn-sub-phone.amber {
+      border-color: var(--amber-glow);
+      color: var(--amber-glow);
+    }
+
+    /* Right Interactive Studio Controls */
+    .control-deck {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      width: 100%;
+    }
+
+    .deck-card {
+      padding: 18px;
+    }
+
+    .deck-card h2 {
+      font-size: 16px;
+      font-weight: 900;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pill-note {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink-black);
+      background: var(--amber-glow);
+      padding: 3px 8px;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 500px) {
+      .preset-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .preset-btn {
+      padding: 10px 6px;
+      background: var(--ink-black);
+      color: var(--paper-white);
+      border: 2px solid rgba(245, 245, 240, 0.6);
+      font-weight: 900;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.1s ease;
+    }
+
+    .preset-btn.selected,
+    .preset-btn:hover {
+      background: var(--paper-white);
+      color: var(--ink-black);
+      border-color: var(--paper-white);
+    }
+
+    .preset-btn.red {
+      border-color: var(--trueno-red);
+      color: var(--trueno-red);
+    }
+
+    .preset-btn.red:hover {
+      background: var(--trueno-red);
+      color: var(--paper-white);
+    }
+
+    .tuning-row {
+      margin-top: 14px;
+    }
+
+    .tuning-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .tuning-val {
+      color: var(--amber-glow);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .audio-upload-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .file-label {
+      flex: 1;
+      text-align: center;
+      padding: 10px 14px;
+      background: var(--paper-white);
+      color: var(--ink-black);
+      font-weight: 900;
+      font-size: 13px;
+      cursor: pointer;
+      border: 2px solid var(--paper-white);
+    }
+
+    .btn-reset-sound {
+      padding: 10px 14px;
+      background: var(--ink-black);
+      color: var(--paper-white);
+      border: 2px solid var(--dim-gray);
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .tip-list {
+      font-size: 13px;
+      line-height: 1.7;
+      color: #c7c7ce;
+      padding-left: 18px;
+    }
+
+    .tip-list strong {
+      color: var(--paper-white);
+    }
+
+    footer {
+      margin-top: 28px;
+      font-size: 12px;
+      color: var(--dim-gray);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header class="top-hero">
+    <div class="brand">
+      <img src="./app_icon.png" alt="AE86 Icon" />
+      <div>
+        <h1>AE86 极速叮叮 · Android 在线交互演示</h1>
+        <p>头文字D漫画风实时 GPS 测速与超速提示音 App（点击下方按钮或拖动滑块即可试听真实叮叮声）</p>
+      </div>
+    </div>
+    <div class="hero-links">
+      <a class="btn-link btn-download" href="https://github.com/tony-wang1992/AE86SpeedChime-Android/releases/latest" target="_blank" rel="noopener">
+        ⬇ 下载 Android APK
+      </a>
+      <a class="btn-link btn-github" href="https://github.com/tony-wang1992/AE86SpeedChime-Android" target="_blank" rel="noopener">
+        GitHub 源码仓库
+      </a>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left: Interactive Android Phone Mockup -->
+    <section class="phone-frame" aria-label="Android App 界面演示">
+      <div class="phone-screen" id="phoneScreen">
+        <canvas id="speedLinesCanvas"></canvas>
+        <div class="overspeed-vignette" id="overspeedVignette"></div>
+
+        <div class="screen-layer">
+          <!-- Header -->
+          <div class="manga-panel header-panel" id="headerPanel">
+            <div>
+              <div class="header-title">藤原とうふ店（自家用）</div>
+              <div class="header-status">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">DEMO 交互演示 · 拖动滑块触发响铃</span>
+              </div>
+            </div>
+            <button class="header-badge" id="btnQuickTest">🔊 试听</button>
+          </div>
+
+          <!-- Gauge Panel -->
+          <div class="manga-panel gauge-panel" id="gaugePanel">
+            <div class="gauge-meta">
+              <span>INITIAL D // SPEED CHIME</span>
+              <span class="sound-label" id="soundLabel">AE86 定制叮叮声</span>
+            </div>
+            <div class="gauge-wrap">
+              <canvas id="gaugeCanvas" width="540" height="512"></canvas>
+              <div class="gauge-center">
+                <div class="gauge-model" id="gaugeModel">AE86 TRUENO</div>
+                <div class="gauge-speed" id="gaugeSpeed">0</div>
+                <div class="gauge-unit" id="gaugeUnit">KM/H</div>
+              </div>
+              <div class="sfx-banner" id="sfxBanner">🔔 キンコン！叮叮叮！</div>
+            </div>
+          </div>
+
+          <!-- Telemetry Row -->
+          <div class="telemetry-grid">
+            <div class="manga-panel telemetry-cell">
+              <div class="telemetry-label">预警车速</div>
+              <div class="telemetry-val" style="color: var(--trueno-red);">
+                <span id="telThreshold">120</span><span class="telemetry-unit">KM/H</span>
+              </div>
+            </div>
+            <div class="manga-panel telemetry-cell" id="maxSpeedCell" title="点击重置本次极速">
+              <div class="telemetry-label">本次极速</div>
+              <div class="telemetry-val" style="color: var(--amber-glow);">
+                <span id="telMax">0</span><span class="telemetry-unit">KM/H</span>
+              </div>
+            </div>
+            <div class="manga-panel telemetry-cell">
+              <div class="telemetry-label">GPS 精度</div>
+              <div class="telemetry-val" style="color: var(--paper-white);">
+                <span>±4</span><span class="telemetry-unit">M</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Demo Speed Slider -->
+          <div class="manga-panel phone-slider-box">
+            <div class="slider-row-head">
+              <span style="color: var(--amber-glow);">模拟车速（拖动体验超速叮叮）</span>
+              <span id="sliderSpeedText" style="font-family: monospace;">0 km/h</span>
+            </div>
+            <input type="range" id="speedSlider" min="0" max="180" step="1" value="0" />
+          </div>
+
+          <!-- Bottom Buttons -->
+          <div class="phone-actions">
+            <button class="btn-primary-phone" id="btnAutoDrive">
+              ▶ 一键模拟秋名山加速（0 → 145 km/h）
+            </button>
+            <div class="phone-sub-actions">
+              <button class="btn-sub-phone" id="btnPlayChime">🔊 试听提示音</button>
+              <button class="btn-sub-phone amber" id="btnOverspeedJump">⚡ 直接飙到 130</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Interactive Tuning & Audio Studio -->
+    <section class="control-deck">
+      <div class="manga-panel deck-card">
+        <h2>
+          <span>快捷场景演示</span>
+          <span class="pill-note">带真实 AE86 提示音</span>
+        </h2>
+        <div class="preset-grid">
+          <button class="preset-btn" data-speed="0">停车 0</button>
+          <button class="preset-btn" data-speed="80">巡航 80</button>
+          <button class="preset-btn red" data-speed="125">超速 125</button>
+          <button class="preset-btn red" data-speed="165">极速 165</button>
+        </div>
+      </div>
+
+      <div class="manga-panel deck-card">
+        <h2><span>AE86 调校设置</span></h2>
+
+        <div class="tuning-label">
+          <span>预警车速阈值</span>
+          <span class="tuning-val" id="thresholdVal">120 km/h</span>
+        </div>
+        <input type="range" id="thresholdSlider" min="30" max="200" step="1" value="120" />
+
+        <div class="preset-grid" style="margin-top: 10px;">
+          <button class="preset-btn threshold-preset" data-threshold="80">80</button>
+          <button class="preset-btn threshold-preset" data-threshold="105">105 AE86</button>
+          <button class="preset-btn threshold-preset selected" data-threshold="120">120 高速</button>
+          <button class="preset-btn threshold-preset" data-threshold="140">140</button>
+        </div>
+
+        <div class="tuning-row">
+          <div class="tuning-label">
+            <span>提示音量</span>
+            <span class="tuning-val" id="volumeVal">100%</span>
+          </div>
+          <input type="range" id="volumeSlider" min="0.1" max="1.0" step="0.05" value="1.0" />
+        </div>
+
+        <div class="tuning-row">
+          <div class="tuning-label">
+            <span>叮叮间隔节奏</span>
+            <span class="tuning-val" id="intervalVal">1.20 秒</span>
+          </div>
+          <input type="range" id="intervalSlider" min="0.40" max="2.00" step="0.05" value="1.20" />
+        </div>
+
+        <div class="audio-upload-row">
+          <label class="file-label" for="customAudioInput">📂 导入本地音频试听 (MP3/WAV/M4A)</label>
+          <input type="file" id="customAudioInput" accept="audio/*" hidden />
+          <button class="btn-reset-sound" id="btnResetSound">恢复默认叮叮声</button>
+        </div>
+      </div>
+
+      <div class="manga-panel deck-card">
+        <h2><span>Android 真机亮点</span></h2>
+        <ul class="tip-list">
+          <li><strong>原生 GPS 测速 + 前台服务保活</strong>：不依赖 Google Play 服务，适配国内全品牌安卓手机，锁屏或切换高德/百度导航持续监测。</li>
+          <li><strong>混音播放不打断音乐</strong>：触发超速提示音时不抢占音频焦点，与车载音乐和导航语音自然叠加。</li>
+          <li><strong>自定义提示音与阈值</strong>：支持 30–200 km/h 自由调节（2 km/h 迟滞防抖），支持导入任意本地音频替换提示音。</li>
+          <li><strong>开源免费构建</strong>：附带 GitHub Actions 自动编译签名 APK，点击顶部按钮即可直接下载安装。</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    AE86 极速叮叮 (AE86SpeedChime-Android) · Kotlin + Jetpack Compose · Initial D Style Speedometer
+  </footer>
+
+  <script>
+    const state = {
+      speed: 0,
+      maxSpeed: 0,
+      threshold: 120,
+      volume: 1.0,
+      intervalSec: 1.20,
+      isOverspeed: false,
+      chimePulse: false,
+      autoDriving: false,
+      customSoundName: null
+    };
+
+    // Web Audio Engine
+    let audioCtx = null;
+    let chimeBuffer = null;
+    let defaultBuffer = null;
+    let chimeTimer = null;
+    let pulseTimer = null;
+    let autoDriveTimer = null;
+
+    async function ensureAudioReady() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+      if (!defaultBuffer) {
+        const resp = await fetch('./ae86_chime.wav');
+        const arr = await resp.arrayBuffer();
+        defaultBuffer = await audioCtx.decodeAudioData(arr);
+        if (!chimeBuffer) chimeBuffer = defaultBuffer;
+      }
+    }
+
+    async function playChimeOnce() {
+      try {
+        await ensureAudioReady();
+        if (!chimeBuffer) return;
+        const src = audioCtx.createBufferSource();
+        src.buffer = chimeBuffer;
+        const gain = audioCtx.createGain();
+        gain.gain.value = state.volume;
+        src.connect(gain);
+        gain.connect(audioCtx.destination);
+        src.start(0);
+      } catch (e) {
+        console.warn('Audio playback error:', e);
+      }
+
+      state.chimePulse = true;
+      render();
+      clearTimeout(pulseTimer);
+      pulseTimer = setTimeout(() => {
+        state.chimePulse = false;
+        render();
+      }, 180);
+    }
+
+    function startChimeLoop() {
+      stopChimeLoop();
+      playChimeOnce();
+      chimeTimer = setInterval(() => {
+        if (state.isOverspeed) {
+          playChimeOnce();
+        }
+      }, Math.max(350, Math.round(state.intervalSec * 1000)));
+    }
+
+    function stopChimeLoop() {
+      if (chimeTimer) {
+        clearInterval(chimeTimer);
+        chimeTimer = null;
+      }
+    }
+
+    function evaluateOverspeed() {
+      const hysteresis = 2;
+      if (!state.isOverspeed && state.speed >= state.threshold) {
+        state.isOverspeed = true;
+        startChimeLoop();
+      } else if (state.isOverspeed && state.speed < Math.max(0, state.threshold - hysteresis)) {
+        state.isOverspeed = false;
+        stopChimeLoop();
+      }
+    }
+
+    function setSpeed(val) {
+      state.speed = Math.max(0, Math.min(200, val));
+      if (state.speed > state.maxSpeed) {
+        state.maxSpeed = state.speed;
+      }
+      document.getElementById('speedSlider').value = Math.min(180, Math.round(state.speed));
+      evaluateOverspeed();
+      render();
+    }
+
+    function stopAutoDrive() {
+      if (autoDriveTimer) {
+        clearInterval(autoDriveTimer);
+        autoDriveTimer = null;
+      }
+      state.autoDriving = false;
+      const btn = document.getElementById('btnAutoDrive');
+      btn.textContent = '▶ 一键模拟秋名山加速（0 → 145 km/h）';
+      btn.classList.remove('active');
+      document.getElementById('statusDot').classList.remove('running');
+      document.getElementById('statusText').textContent = 'DEMO 交互演示 · 拖动滑块触发响铃';
+    }
+
+    function toggleAutoDrive() {
+      ensureAudioReady();
+      if (state.autoDriving) {
+        stopAutoDrive();
+        setSpeed(0);
+        return;
+      }
+      state.autoDriving = true;
+      setSpeed(0);
+      const btn = document.getElementById('btnAutoDrive');
+      btn.textContent = '■ 停止模拟加速（减速归零）';
+      btn.classList.add('active');
+      document.getElementById('statusDot').classList.add('running');
+      document.getElementById('statusText').textContent = '模拟秋名山加速中 · 自动触发超速叮叮';
+
+      let phase = 'accel';
+      let holdTicks = 0;
+      autoDriveTimer = setInterval(() => {
+        if (phase === 'accel') {
+          const next = state.speed + 2.4;
+          if (next >= 145) {
+            setSpeed(145);
+            phase = 'hold';
+          } else {
+            setSpeed(next);
+          }
+        } else if (phase === 'hold') {
+          holdTicks++;
+          // Subtle speed oscillation around 143-147
+          setSpeed(145 + Math.sin(holdTicks * 0.4) * 2.5);
+          if (holdTicks > 70) {
+            phase = 'brake';
+          }
+        } else {
+          const next = state.speed - 4.5;
+          if (next <= 0) {
+            setSpeed(0);
+            stopAutoDrive();
+          } else {
+            setSpeed(next);
+          }
+        }
+      }, 60);
+    }
+
+    // Canvas Rendering
+    function drawSpeedLines() {
+      const canvas = document.getElementById('speedLinesCanvas');
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      const intensity = Math.min(1, Math.max(0, state.speed / Math.max(1, state.threshold)));
+      const cx = rect.width * 0.5;
+      const cy = rect.height * 0.44;
+      const maxR = Math.hypot(rect.width, rect.height) * 0.72;
+      const innerR = Math.max(95, 185 - intensity * 75);
+      const count = 48;
+
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2;
+        const jitter = ((i * 17) % 11) * 5;
+        const rStart = innerR + jitter;
+        const alpha = Math.min(0.62, 0.07 + intensity * 0.24 + (state.isOverspeed ? 0.12 : 0));
+
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(angle) * rStart, cy + Math.sin(angle) * rStart);
+        ctx.lineTo(cx + Math.cos(angle) * maxR, cy + Math.sin(angle) * maxR);
+        ctx.strokeStyle = state.isOverspeed
+          ? `rgba(230, 31, 43, ${alpha})`
+          : `rgba(245, 245, 240, ${alpha})`;
+        ctx.lineWidth = (i % 3 === 0) ? 2.0 : 1.0;
+        ctx.stroke();
+      }
+    }
+
+    function drawGauge() {
+      const canvas = document.getElementById('gaugeCanvas');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2;
+      const cy = h / 2;
+      const radius = 212;
+      const total = 36;
+      const maxSpeed = 200;
+
+      for (let i = 0; i < total; i++) {
+        const frac = i / (total - 1);
+        const segSpeed = frac * maxSpeed;
+        const isLit = state.speed >= segSpeed && state.speed > 0.5;
+        const isRed = segSpeed >= state.threshold;
+        const angleDeg = -215 + frac * 250;
+        const angleRad = ((angleDeg + 90) * Math.PI) / 180;
+
+        let color;
+        if (!isLit) {
+          color = isRed ? 'rgba(230, 31, 43, 0.24)' : 'rgba(255, 255, 255, 0.14)';
+        } else if (isRed) {
+          color = state.chimePulse ? '#ffc214' : '#e61f2b';
+        } else {
+          color = '#f5f5f0';
+        }
+
+        const sw = isRed ? 11 : 9;
+        const sh = isLit ? 42 : 28;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(angleRad);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(-sw / 2, -radius - sh / 2, sw, sh, sw / 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Threshold triangle marker
+      const tFrac = Math.min(1, Math.max(0, state.threshold / maxSpeed));
+      const tAngleRad = (((-215 + tFrac * 250) + 90) * Math.PI) / 180;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(tAngleRad);
+      ctx.fillStyle = '#e61f2b';
+      ctx.beginPath();
+      ctx.moveTo(0, -242 + 16);
+      ctx.lineTo(-10, -242);
+      ctx.lineTo(10, -242);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function render() {
+      const rounded = Math.round(state.speed);
+      document.getElementById('gaugeSpeed').textContent = rounded;
+      document.getElementById('sliderSpeedText').textContent = `${rounded} km/h`;
+      document.getElementById('telThreshold').textContent = Math.round(state.threshold);
+      document.getElementById('telMax').textContent = Math.round(state.maxSpeed);
+      document.getElementById('thresholdVal').textContent = `${Math.round(state.threshold)} km/h`;
+      document.getElementById('volumeVal').textContent = `${Math.round(state.volume * 100)}%`;
+      document.getElementById('intervalVal').textContent = `${state.intervalSec.toFixed(2)} 秒`;
+      document.getElementById('soundLabel').textContent = state.customSoundName || 'AE86 定制叮叮声';
+
+      document.getElementById('headerPanel').classList.toggle('danger', state.isOverspeed);
+      document.getElementById('gaugePanel').classList.toggle('danger', state.isOverspeed);
+      document.getElementById('gaugeModel').classList.toggle('danger', state.isOverspeed);
+      document.getElementById('gaugeSpeed').classList.toggle('danger', state.isOverspeed);
+      document.getElementById('gaugeUnit').classList.toggle('danger', state.isOverspeed);
+
+      const vignette = document.getElementById('overspeedVignette');
+      vignette.classList.toggle('active', state.isOverspeed);
+      vignette.classList.toggle('pulse', state.isOverspeed && state.chimePulse);
+
+      const banner = document.getElementById('sfxBanner');
+      banner.classList.toggle('visible', state.isOverspeed);
+      banner.classList.toggle('pulse', state.chimePulse);
+
+      drawSpeedLines();
+      drawGauge();
+    }
+
+    // Event bindings
+    document.getElementById('speedSlider').addEventListener('input', (e) => {
+      if (state.autoDriving) stopAutoDrive();
+      ensureAudioReady();
+      setSpeed(Number(e.target.value));
+    });
+
+    document.getElementById('btnAutoDrive').addEventListener('click', toggleAutoDrive);
+    document.getElementById('btnPlayChime').addEventListener('click', playChimeOnce);
+    document.getElementById('btnQuickTest').addEventListener('click', playChimeOnce);
+
+    document.getElementById('btnOverspeedJump').addEventListener('click', () => {
+      if (state.autoDriving) stopAutoDrive();
+      ensureAudioReady();
+      setSpeed(Math.max(130, state.threshold + 10));
+    });
+
+    document.getElementById('maxSpeedCell').addEventListener('click', () => {
+      state.maxSpeed = state.speed;
+      render();
+    });
+
+    document.querySelectorAll('[data-speed]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.autoDriving) stopAutoDrive();
+        ensureAudioReady();
+        setSpeed(Number(btn.dataset.speed));
+      });
+    });
+
+    function updateThreshold(val) {
+      state.threshold = val;
+      document.getElementById('thresholdSlider').value = val;
+      document.querySelectorAll('.threshold-preset').forEach((b) => {
+        b.classList.toggle('selected', Number(b.dataset.threshold) === val);
+      });
+      evaluateOverspeed();
+      render();
+    }
+
+    document.getElementById('thresholdSlider').addEventListener('input', (e) => {
+      updateThreshold(Number(e.target.value));
+    });
+
+    document.querySelectorAll('.threshold-preset').forEach((btn) => {
+      btn.addEventListener('click', () => updateThreshold(Number(btn.dataset.threshold)));
+    });
+
+    document.getElementById('volumeSlider').addEventListener('input', (e) => {
+      state.volume = Number(e.target.value);
+      render();
+    });
+
+    document.getElementById('intervalSlider').addEventListener('input', (e) => {
+      state.intervalSec = Number(e.target.value);
+      if (state.isOverspeed) startChimeLoop();
+      render();
+    });
+
+    document.getElementById('customAudioInput').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        await ensureAudioReady();
+        const buf = await file.arrayBuffer();
+        chimeBuffer = await audioCtx.decodeAudioData(buf);
+        state.customSoundName = file.name;
+        render();
+        playChimeOnce();
+      } catch (err) {
+        alert('音频解码失败，请选择有效的 MP3 / WAV / M4A 音频文件。');
+      }
+    });
+
+    document.getElementById('btnResetSound').addEventListener('click', async () => {
+      await ensureAudioReady();
+      chimeBuffer = defaultBuffer;
+      state.customSoundName = null;
+      document.getElementById('customAudioInput').value = '';
+      render();
+      playChimeOnce();
+    });
+
+    window.addEventListener('resize', render);
+    render();
+  </script>
+</body>
+</html>
