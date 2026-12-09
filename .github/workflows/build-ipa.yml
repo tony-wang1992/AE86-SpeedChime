@@ -1,0 +1,64 @@
+name: Build & Release iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/build-ipa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Unsigned iOS .app
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project AE86SpeedChime.xcodeproj \
+            -scheme AE86SpeedChime \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package Unsigned IPA
+        working-directory: ios
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/AE86SpeedChime.app Payload/
+          zip -r ../AE86SpeedChime-iOS-v1.0.0.ipa Payload
+          ls -lh ../AE86SpeedChime-iOS-v1.0.0.ipa
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AE86SpeedChime-iOS-IPA
+          path: AE86SpeedChime-iOS-v1.0.0.ipa
+
+      - name: Publish IPA to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0.0"
+          NOTES="头文字D漫画风实时 GPS 测速与超速叮叮提示音 App（双端成品）：
+          - **Android**：\`AE86SpeedChime-Android-v1.0.0.apk\`（已签名，Android 8.0+ 直接安装）
+          - **iOS**：\`AE86SpeedChime-iOS-v1.0.0.ipa\`（未签名，支持 AltStore / SideStore / Sideloadly / 轻松签 / TrollStore 自签安装）"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" AE86SpeedChime-iOS-v1.0.0.ipa --clobber
+            gh release edit "$TAG" --title "AE86 极速叮叮 v1.0.0 (Android APK + iOS IPA)" --notes "$NOTES"
+          else
+            gh release create "$TAG" AE86SpeedChime-iOS-v1.0.0.ipa \
+              --title "AE86 极速叮叮 v1.0.0 (Android APK + iOS IPA)" \
+              --notes "$NOTES"
+          fi

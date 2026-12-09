@@ -1,0 +1,267 @@
+import SwiftUI
+import CoreLocation
+
+struct ContentView: View {
+    @EnvironmentObject private var speedManager: SpeedMonitorManager
+    @State private var showSettings = false
+
+    private var speedIntensity: Double {
+        min(1.0, max(0.0, speedManager.displayedSpeedKmh / max(1.0, speedManager.speedThresholdKmh)))
+    }
+
+    var body: some View {
+        ZStack {
+            // Base Touge night black + manga speed lines
+            MangaTheme.inkBlack.ignoresSafeArea()
+            MangaSpeedLinesView(intensity: speedIntensity, isDanger: speedManager.isOverspeed)
+
+            // Red edge vignette flash when overspeed
+            if speedManager.isOverspeed {
+                Rectangle()
+                    .stroke(MangaTheme.truenoRed.opacity(speedManager.chimePulse ? 0.95 : 0.45), lineWidth: 10)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+            }
+
+            VStack(spacing: 14) {
+                headerBanner
+                Spacer(minLength: 4)
+                gaugePanel
+                telemetryRow
+                if speedManager.isDemoMode {
+                    demoSliderPanel
+                }
+                if let errorMsg = speedManager.lastErrorMessage {
+                    Text(errorMsg)
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(MangaTheme.amberGlow)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 12)
+                }
+                Spacer(minLength: 4)
+                controlButtons
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+        }
+        .sheet(isPresented: $showSettings) {
+            SettingsView()
+                .environmentObject(speedManager)
+        }
+    }
+
+    // MARK: - Top Fujiwara Tofu Shop Manga Header
+    private var headerBanner: some View {
+        MangaPanel(
+            borderColor: speedManager.isOverspeed ? MangaTheme.truenoRed : MangaTheme.paperWhite,
+            fillColor: MangaTheme.paperWhite
+        ) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("藤原とうふ店（自家用）")
+                        .font(.system(size: 18, weight: .black))
+                        .foregroundColor(MangaTheme.inkBlack)
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(statusDotColor)
+                            .frame(width: 8, height: 8)
+                        Text(statusLabel)
+                            .font(.system(size: 11, weight: .heavy, design: .monospaced))
+                            .foregroundColor(MangaTheme.inkBlack.opacity(0.78))
+                    }
+                }
+                Spacer()
+                Button {
+                    showSettings = true
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "gearshape.fill")
+                        Text("设置")
+                            .font(.system(size: 13, weight: .black))
+                    }
+                    .foregroundColor(MangaTheme.paperWhite)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(MangaTheme.inkBlack)
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+        }
+    }
+
+    // MARK: - Center Speedometer Panel
+    private var gaugePanel: some View {
+        MangaPanel(
+            borderColor: speedManager.isOverspeed ? MangaTheme.truenoRed : MangaTheme.paperWhite,
+            fillColor: MangaTheme.panelDark.opacity(0.92)
+        ) {
+            VStack(spacing: 0) {
+                HStack {
+                    Text("INITIAL D // SPEED CHIME")
+                        .font(.system(size: 10, weight: .black, design: .monospaced))
+                        .foregroundColor(MangaTheme.dimGray)
+                    Spacer()
+                    Text(speedManager.customSoundName ?? "原厂 AE86 叮叮声")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(MangaTheme.amberGlow)
+                        .lineLimit(1)
+                }
+                .padding(.horizontal, 14)
+                .padding(.top, 10)
+
+                AE86SpeedGaugeView(
+                    speedKmh: speedManager.displayedSpeedKmh,
+                    thresholdKmh: speedManager.speedThresholdKmh,
+                    isOverspeed: speedManager.isOverspeed,
+                    chimePulse: speedManager.chimePulse
+                )
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.bottom, 8)
+        }
+    }
+
+    // MARK: - Telemetry Strip
+    private var telemetryRow: some View {
+        HStack(spacing: 10) {
+            telemetryCell(
+                title: "预警车速",
+                value: "\(Int(speedManager.speedThresholdKmh))",
+                unit: "KM/H",
+                accent: MangaTheme.truenoRed
+            )
+            telemetryCell(
+                title: "本次极速",
+                value: "\(Int(round(speedManager.maxSpeedKmh)))",
+                unit: "KM/H",
+                accent: MangaTheme.amberGlow
+            )
+            .onTapGesture {
+                speedManager.resetMaxSpeed()
+            }
+            telemetryCell(
+                title: "GPS 精度",
+                value: speedManager.gpsAccuracy >= 0 ? "±\(Int(speedManager.gpsAccuracy))" : "--",
+                unit: "M",
+                accent: MangaTheme.paperWhite
+            )
+        }
+    }
+
+    private func telemetryCell(title: String, value: String, unit: String, accent: Color) -> some View {
+        MangaPanel(borderColor: MangaTheme.paperWhite.opacity(0.85), fillColor: MangaTheme.panelDark) {
+            VStack(spacing: 3) {
+                Text(title)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(MangaTheme.dimGray)
+                HStack(alignment: .firstTextBaseline, spacing: 2) {
+                    Text(value)
+                        .font(.system(size: 22, weight: .black, design: .rounded))
+                        .italic()
+                        .foregroundColor(accent)
+                        .monospacedDigit()
+                    Text(unit)
+                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        .foregroundColor(MangaTheme.dimGray)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+        }
+    }
+
+    // MARK: - Indoor Demo Mode Slider
+    private var demoSliderPanel: some View {
+        MangaPanel(borderColor: MangaTheme.amberGlow, fillColor: MangaTheme.panelDark) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("模拟测速（室内测试用）")
+                        .font(.system(size: 12, weight: .black))
+                        .foregroundColor(MangaTheme.amberGlow)
+                    Spacer()
+                    Text("\(Int(speedManager.demoSpeedKmh)) km/h")
+                        .font(.system(size: 13, weight: .black, design: .monospaced))
+                        .foregroundColor(MangaTheme.paperWhite)
+                }
+                Slider(value: $speedManager.demoSpeedKmh, in: 0...180, step: 1)
+                    .tint(MangaTheme.truenoRed)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+        }
+    }
+
+    // MARK: - Bottom Action Buttons
+    private var controlButtons: some View {
+        VStack(spacing: 10) {
+            Button {
+                speedManager.toggleMonitoring()
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: speedManager.isMonitoring ? "stop.fill" : "location.fill")
+                    Text(speedManager.isMonitoring ? "停止监测（后台运行中）" : "开始监测车速")
+                        .font(.system(size: 17, weight: .black))
+                        .italic()
+                }
+                .foregroundColor(speedManager.isMonitoring ? MangaTheme.paperWhite : MangaTheme.inkBlack)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 15)
+                .background(speedManager.isMonitoring ? MangaTheme.truenoRed : MangaTheme.paperWhite)
+                .overlay(Rectangle().stroke(MangaTheme.paperWhite, lineWidth: 2.5))
+            }
+
+            HStack(spacing: 10) {
+                Button {
+                    speedManager.playChimeOnce()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "speaker.wave.2.fill")
+                        Text("试听提示音")
+                            .font(.system(size: 13, weight: .black))
+                    }
+                    .foregroundColor(MangaTheme.paperWhite)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 11)
+                    .background(MangaTheme.panelDark)
+                    .overlay(Rectangle().stroke(MangaTheme.paperWhite.opacity(0.75), lineWidth: 2))
+                }
+
+                Button {
+                    speedManager.isDemoMode.toggle()
+                    if !speedManager.isDemoMode {
+                        speedManager.demoSpeedKmh = 0
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: speedManager.isDemoMode ? "gauge.with.dots.needle.67percent" : "slider.horizontal.3")
+                        Text(speedManager.isDemoMode ? "关闭模拟" : "模拟测速")
+                            .font(.system(size: 13, weight: .black))
+                    }
+                    .foregroundColor(speedManager.isDemoMode ? MangaTheme.inkBlack : MangaTheme.amberGlow)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 11)
+                    .background(speedManager.isDemoMode ? MangaTheme.amberGlow : MangaTheme.panelDark)
+                    .overlay(Rectangle().stroke(MangaTheme.amberGlow, lineWidth: 2))
+                }
+            }
+        }
+    }
+
+    private var statusDotColor: Color {
+        if speedManager.isDemoMode { return MangaTheme.amberGlow }
+        if speedManager.isMonitoring { return Color.green }
+        return MangaTheme.dimGray
+    }
+
+    private var statusLabel: String {
+        if speedManager.isDemoMode { return "DEMO 模拟模式" }
+        if speedManager.isMonitoring {
+            if speedManager.authorizationStatus == .authorizedAlways {
+                return "GPS 监测中 · 已开启后台保活"
+            }
+            return "GPS 监测中 · 建议设为“始终允许定位”"
+        }
+        return "待机中 · 点击下方开始监测"
+    }
+}

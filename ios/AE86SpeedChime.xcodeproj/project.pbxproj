@@ -1,0 +1,265 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AE8600010001000100000001 /* AE86SpeedChimeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE8600020001000100000001 /* AE86SpeedChimeApp.swift */; };
+		AE8600010001000100000002 /* SpeedMonitorManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE8600020001000100000002 /* SpeedMonitorManager.swift */; };
+		AE8600010001000100000003 /* MangaComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE8600020001000100000003 /* MangaComponents.swift */; };
+		AE8600010001000100000004 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE8600020001000100000004 /* ContentView.swift */; };
+		AE8600010001000100000005 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE8600020001000100000005 /* SettingsView.swift */; };
+		AE8600010001000100000006 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AE8600020001000100000006 /* Assets.xcassets */; };
+		AE8600010001000100000007 /* ae86_chime.wav in Resources */ = {isa = PBXBuildFile; fileRef = AE8600020001000100000007 /* ae86_chime.wav */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		AE8600020001000100000000 /* AE86SpeedChime.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AE86SpeedChime.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AE8600020001000100000001 /* AE86SpeedChimeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AE86SpeedChimeApp.swift; sourceTree = "<group>"; };
+		AE8600020001000100000002 /* SpeedMonitorManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeedMonitorManager.swift; sourceTree = "<group>"; };
+		AE8600020001000100000003 /* MangaComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangaComponents.swift; sourceTree = "<group>"; };
+		AE8600020001000100000004 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		AE8600020001000100000005 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		AE8600020001000100000006 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AE8600020001000100000007 /* ae86_chime.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = ae86_chime.wav; sourceTree = "<group>"; };
+		AE8600020001000100000008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AE8600030001000100000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AE8600040001000100000001 = {
+			isa = PBXGroup;
+			children = (
+				AE8600040001000100000002 /* AE86SpeedChime */,
+				AE8600040001000100000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AE8600040001000100000002 /* AE86SpeedChime */ = {
+			isa = PBXGroup;
+			children = (
+				AE8600020001000100000001 /* AE86SpeedChimeApp.swift */,
+				AE8600020001000100000002 /* SpeedMonitorManager.swift */,
+				AE8600020001000100000003 /* MangaComponents.swift */,
+				AE8600020001000100000004 /* ContentView.swift */,
+				AE8600020001000100000005 /* SettingsView.swift */,
+				AE8600020001000100000006 /* Assets.xcassets */,
+				AE8600020001000100000007 /* ae86_chime.wav */,
+				AE8600020001000100000008 /* Info.plist */,
+			);
+			path = AE86SpeedChime;
+			sourceTree = "<group>";
+		};
+		AE8600040001000100000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AE8600020001000100000000 /* AE86SpeedChime.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AE8600050001000100000001 /* AE86SpeedChime */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AE8600080001000100000002 /* Build configuration list for PBXNativeTarget "AE86SpeedChime" */;
+			buildPhases = (
+				AE8600060001000100000001 /* Sources */,
+				AE8600030001000100000001 /* Frameworks */,
+				AE8600070001000100000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AE86SpeedChime;
+			productName = AE86SpeedChime;
+			productReference = AE8600020001000100000000 /* AE86SpeedChime.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AE8600090001000100000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1540;
+				LastUpgradeCheck = 1540;
+				TargetAttributes = {
+					AE8600050001000100000001 = {
+						CreatedOnToolsVersion = 15.4;
+					};
+				};
+			};
+			buildConfigurationList = AE8600080001000100000001 /* Build configuration list for PBXProject "AE86SpeedChime" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = zh_CN;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				zh-Hans,
+				Base,
+			);
+			mainGroup = AE8600040001000100000001;
+			productRefGroup = AE8600040001000100000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AE8600050001000100000001 /* AE86SpeedChime */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AE8600070001000100000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AE8600010001000100000006 /* Assets.xcassets in Resources */,
+				AE8600010001000100000007 /* ae86_chime.wav in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AE8600060001000100000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AE8600010001000100000001 /* AE86SpeedChimeApp.swift in Sources */,
+				AE8600010001000100000002 /* SpeedMonitorManager.swift in Sources */,
+				AE8600010001000100000003 /* MangaComponents.swift in Sources */,
+				AE8600010001000100000004 /* ContentView.swift in Sources */,
+				AE8600010001000100000005 /* SettingsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AE86000A0001000100000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		AE86000A0001000100000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		AE86000A0001000100000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AE86SpeedChime/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fujiwara.ae86speedchime;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		AE86000A0001000100000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AE86SpeedChime/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fujiwara.ae86speedchime;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AE8600080001000100000001 /* Build configuration list for PBXProject "AE86SpeedChime" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AE86000A0001000100000001 /* Debug */,
+				AE86000A0001000100000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AE8600080001000100000002 /* Build configuration list for PBXNativeTarget "AE86SpeedChime" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AE86000A0001000100000003 /* Debug */,
+				AE86000A0001000100000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AE8600090001000100000001 /* Project object */;
+}

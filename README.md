@@ -7,15 +7,17 @@
     <a href="https://tony-wang1992.github.io/AE86SpeedChime-Android/">
       <img src="https://img.shields.io/badge/在线交互演示（带声音）-立即体验-e61f2b?style=for-the-badge" alt="在线演示" />
     </a>
-    <a href="https://github.com/tony-wang1992/AE86SpeedChime-Android/releases/latest">
-      <img src="https://img.shields.io/badge/下载成品_APK-v1.0.0-ffc214?style=for-the-badge&logo=android&logoColor=000" alt="下载 APK" />
+    <a href="https://github.com/tony-wang1992/AE86SpeedChime-Android/releases/download/v1.0.0/AE86SpeedChime-Android-v1.0.0.apk">
+      <img src="https://img.shields.io/badge/下载_Android_APK-v1.0.0-ffc214?style=for-the-badge&logo=android&logoColor=000" alt="下载 Android APK" />
+    </a>
+    <a href="https://github.com/tony-wang1992/AE86SpeedChime-Android/releases/download/v1.0.0/AE86SpeedChime-iOS-v1.0.0.ipa">
+      <img src="https://img.shields.io/badge/下载_iOS_IPA-v1.0.0-f5f5f0?style=for-the-badge&logo=apple&logoColor=000" alt="下载 iOS IPA" />
     </a>
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Platform-Android%208.0%2B-22c55e?style=flat-square" />
-    <img src="https://img.shields.io/badge/Language-Kotlin%202.0-7f52ff?style=flat-square" />
-    <img src="https://img.shields.io/badge/UI-Jetpack%20Compose-4285f4?style=flat-square" />
+    <img src="https://img.shields.io/badge/Android-8.0%2B%20Kotlin%20Compose-22c55e?style=flat-square" />
+    <img src="https://img.shields.io/badge/iOS-16.0%2B%20SwiftUI-007aff?style=flat-square" />
     <img src="https://img.shields.io/badge/GMS-零依赖（全品牌通用）-111111?style=flat-square" />
   </p>
 </div>
@@ -30,13 +32,16 @@
 
 ---
 
-## 📦 成品 APK 下载安装
+## 📦 双端成品下载（Android APK + iOS IPA）
 
-1. 前往本仓库右侧 **[Releases 页面](https://github.com/tony-wang1992/AE86SpeedChime-Android/releases/latest)** 下载已签名的 **`AE86SpeedChime-Android-v1.0.0.apk`**。
-2. 直接在 Android 手机（Android 8.0 / API 26 及以上）点击安装（若提示“未知来源应用”，授权允许安装即可）。
-3. 也可在本仓库 **[Actions 页面](https://github.com/tony-wang1992/AE86SpeedChime-Android/actions)** 下载每次提交自动构建的最新 APK 产物。
+前往 **[Releases v1.0.0 页面](https://github.com/tony-wang1992/AE86SpeedChime-Android/releases/latest)** 可直接下载双端成品：
 
-> 🍎 如果你在寻找 **iOS 版本**，请访问姊妹仓库：[AE86SpeedChime (iOS SwiftUI)](https://github.com/tony-wang1992/AE86SpeedChime)
+| 平台 | 成品文件 | 系统要求 | 安装方式 |
+| :--- | :--- | :--- | :--- |
+| **Android** | [`AE86SpeedChime-Android-v1.0.0.apk`](https://github.com/tony-wang1992/AE86SpeedChime-Android/releases/download/v1.0.0/AE86SpeedChime-Android-v1.0.0.apk) | Android 8.0+ | 已签名，手机端直接点击安装 |
+| **iOS** | [`AE86SpeedChime-iOS-v1.0.0.ipa`](https://github.com/tony-wang1992/AE86SpeedChime-Android/releases/download/v1.0.0/AE86SpeedChime-iOS-v1.0.0.ipa) | iOS 16.0+ | 使用 AltStore / SideStore / Sideloadly / 轻松签 / TrollStore 自签安装 |
+
+> 本仓库同时包含完整的 **Android（Kotlin + Jetpack Compose）** 与 **iOS（SwiftUI）** 双端源码，以及 GitHub Actions 双端自动编译发布工作流。
 
 ---
 
@@ -64,11 +69,21 @@
 ```text
 AE86SpeedChime-Android/
 ├── .github/workflows/
-│   └── build-apk.yml                     # GitHub Actions 自动签名打包 APK 并发布 Release
+│   ├── build-apk.yml                     # GitHub Actions 自动签名打包 Android APK 并发布 Release
+│   └── build-ipa.yml                     # GitHub Actions 自动编译打包 iOS IPA 并发布 Release
 ├── docs/                                 # GitHub Pages 在线交互演示界面（带真实音频）
 │   ├── index.html                        # 纯前端交互式 AE86 仪表盘 + Web Audio 响铃演示
 │   ├── ae86_chime.wav                    # 定制 AE86 叮叮提示音
 │   └── app_icon.png                      # 应用图标
+├── ios/                                  # iOS 原生 SwiftUI 工程源码
+│   ├── AE86SpeedChime.xcodeproj/         # Xcode 工程配置
+│   └── AE86SpeedChime/
+│       ├── AE86SpeedChimeApp.swift       # iOS App 入口
+│       ├── SpeedMonitorManager.swift     # CoreLocation + AVAudioPlayer 后台测速与混音
+│       ├── MangaComponents.swift         # 漫画速度线与 36 段 AE86 仪表盘
+│       ├── ContentView.swift             # iOS 主界面
+│       ├── SettingsView.swift            # iOS 调校设置页
+│       └── ae86_chime.wav                # 定制 AE86 叮叮提示音
 ├── app/src/main/
 │   ├── AndroidManifest.xml               # 定位、前台服务、通知权限与 Service 声明
 │   ├── res/
