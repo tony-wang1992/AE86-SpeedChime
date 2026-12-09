@@ -403,7 +403,7 @@
 
 /* Begin XCConfigurationList section */
 		AE8600080001000100000001 /* Build configuration list for PBXProject "AE86SpeedChime" */ = {
-			isa = XCBuildConfigurationList;
+			isa = XCConfigurationList;
 			buildConfigurations = (
 				AE86000A0001000100000001 /* Debug */,
 				AE86000A0001000100000002 /* Release */,
@@ -412,7 +412,7 @@
 			defaultConfigurationName = Release;
 		};
 		AE8600080001000100000002 /* Build configuration list for PBXNativeTarget "AE86SpeedChime" */ = {
-			isa = XCBuildConfigurationList;
+			isa = XCConfigurationList;
 			buildConfigurations = (
 				AE86000A0001000100000003 /* Debug */,
 				AE86000A0001000100000004 /* Release */,
@@ -421,7 +421,7 @@
 			defaultConfigurationName = Release;
 		};
 		AE8600080001000100000003 /* Build configuration list for PBXNativeTarget "AE86LiveActivityExtension" */ = {
-			isa = XCBuildConfigurationList;
+			isa = XCConfigurationList;
 			buildConfigurations = (
 				AE86000A0001000100000005 /* Debug */,
 				AE86000A0001000100000006 /* Release */,
