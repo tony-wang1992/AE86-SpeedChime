@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AE86 极速叮叮 · 在线交互演示（带声音）</title>
+  <title>AE86 极速叮叮 · Android &amp; iOS 双端在线演示与下载（带声音）</title>
   <link rel="icon" type="image/png" href="./app_icon.png" />
   <style>
     :root {
@@ -594,8 +594,8 @@
     <div class="brand">
       <img src="./app_icon.png" alt="AE86 Icon" />
       <div>
-        <h1>AE86 极速叮叮 · Android 在线交互演示</h1>
-        <p>头文字D漫画风实时 GPS 测速与超速提示音 App（点击下方按钮或拖动滑块即可试听真实叮叮声）</p>
+        <h1>AE86 极速叮叮 · 双端在线交互演示 &amp; 下载</h1>
+        <p>头文字D漫画风 Android &amp; iOS 实时 GPS 测速与超速提示音 App（点击按钮或拖动滑块即可试听真实叮叮声）</p>
       </div>
     </div>
     <div class="hero-links">
@@ -748,19 +748,30 @@
       </div>
 
       <div class="manga-panel deck-card">
-        <h2><span>Android 真机亮点</span></h2>
-        <ul class="tip-list">
-          <li><strong>原生 GPS 测速 + 前台服务保活</strong>：不依赖 Google Play 服务，适配国内全品牌安卓手机，锁屏或切换高德/百度导航持续监测。</li>
-          <li><strong>混音播放不打断音乐</strong>：触发超速提示音时不抢占音频焦点，与车载音乐和导航语音自然叠加。</li>
+        <h2>
+          <span>双端成品下载 (v1.0.0)</span>
+          <span class="pill-note">Android + iOS</span>
+        </h2>
+        <div class="audio-upload-row" style="margin-top: 4px;">
+          <a class="btn-link btn-download" style="flex: 1; justify-content: center;" href="https://github.com/tony-wang1992/AE86SpeedChime-Android/releases/download/v1.0.0/AE86SpeedChime-Android-v1.0.0.apk" target="_blank" rel="noopener">
+            ⬇ Android APK（10.4 MB · 已签名直装）
+          </a>
+          <a class="btn-link btn-download" style="flex: 1; justify-content: center; background: var(--amber-glow); color: var(--ink-black);" href="https://github.com/tony-wang1992/AE86SpeedChime-Android/releases/download/v1.0.0/AE86SpeedChime-iOS-v1.0.0.ipa" target="_blank" rel="noopener">
+            ⬇ iOS IPA（295 KB · 支持自签侧载）
+          </a>
+        </div>
+        <ul class="tip-list" style="margin-top: 12px;">
+          <li><strong>Android 8.0+（Kotlin + Compose）</strong>：零 Google Play 依赖，原生 GPS + 前台常驻定位保活，适配全品牌手机。</li>
+          <li><strong>iOS 16.0+（SwiftUI）</strong>：CoreLocation 导航级测速 + 后台定位/音频保活，可用 AltStore / Sideloadly / TrollStore 安装。</li>
+          <li><strong>双端混音不打断音乐</strong>：触发超速提示音时不抢占音频焦点，与车载音乐和导航语音自然叠加。</li>
           <li><strong>自定义提示音与阈值</strong>：支持 30–200 km/h 自由调节（2 km/h 迟滞防抖），支持导入任意本地音频替换提示音。</li>
-          <li><strong>开源免费构建</strong>：附带 GitHub Actions 自动编译签名 APK，点击顶部按钮即可直接下载安装。</li>
         </ul>
       </div>
     </section>
   </main>
 
   <footer>
-    AE86 极速叮叮 (AE86SpeedChime-Android) · Kotlin + Jetpack Compose · Initial D Style Speedometer
+    AE86 极速叮叮 (Android &amp; iOS) · Kotlin Jetpack Compose &amp; SwiftUI · Initial D Style Speedometer
   </footer>
 
   <script>
