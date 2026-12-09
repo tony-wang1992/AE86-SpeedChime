@@ -30,6 +30,7 @@ data class SpeedUiState(
     val speedThresholdKmh: Double = 120.0,
     val chimeIntervalSeconds: Double = 1.20,
     val chimeVolume: Float = 1.0f,
+    val islandEnabled: Boolean = true,
     val customSoundName: String? = null,
     val lastErrorMessage: String? = null
 ) {
@@ -43,6 +44,7 @@ object SpeedMonitorRepository {
     private const val KEY_THRESHOLD = "ae86_speed_threshold_kmh"
     private const val KEY_INTERVAL = "ae86_chime_interval_sec"
     private const val KEY_VOLUME = "ae86_chime_volume"
+    private const val KEY_ISLAND_ENABLED = "ae86_island_enabled"
     private const val KEY_CUSTOM_SOUND_NAME = "ae86_custom_sound_name"
     private const val KEY_CUSTOM_SOUND_FILE = "ae86_custom_sound_filename"
 
@@ -69,6 +71,7 @@ object SpeedMonitorRepository {
         val savedThreshold = sp.getFloat(KEY_THRESHOLD, 120f).toDouble()
         val savedInterval = sp.getFloat(KEY_INTERVAL, 1.20f).toDouble()
         val savedVolume = sp.getFloat(KEY_VOLUME, 1.0f)
+        val savedIsland = sp.getBoolean(KEY_ISLAND_ENABLED, true)
         val savedCustomName = sp.getString(KEY_CUSTOM_SOUND_NAME, null)
 
         _uiState.update {
@@ -76,6 +79,7 @@ object SpeedMonitorRepository {
                 speedThresholdKmh = savedThreshold,
                 chimeIntervalSeconds = savedInterval,
                 chimeVolume = savedVolume,
+                islandEnabled = savedIsland,
                 customSoundName = savedCustomName
             )
         }
@@ -198,6 +202,11 @@ object SpeedMonitorRepository {
         prefs?.edit()?.putFloat(KEY_VOLUME, clamped)?.apply()
         _uiState.update { it.copy(chimeVolume = clamped) }
         audioEngine?.setVolume(clamped)
+    }
+
+    fun setIslandEnabled(enabled: Boolean) {
+        prefs?.edit()?.putBoolean(KEY_ISLAND_ENABLED, enabled)?.apply()
+        _uiState.update { it.copy(islandEnabled = enabled) }
     }
 
     fun playChimeOnce() {

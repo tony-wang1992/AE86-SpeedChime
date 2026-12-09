@@ -23,26 +23,30 @@ struct ContentView: View {
                     .allowsHitTesting(false)
             }
 
-            VStack(spacing: 14) {
-                headerBanner
-                Spacer(minLength: 4)
-                gaugePanel
-                telemetryRow
-                if speedManager.isDemoMode {
-                    demoSliderPanel
+            GeometryReader { geo in
+                let gaugeScale = min(1.0, max(0.80, (geo.size.height - 340.0) / 305.0))
+                VStack(spacing: geo.size.height < 760 ? 10 : 14) {
+                    headerBanner
+                    Spacer(minLength: 2)
+                    gaugePanel(scale: gaugeScale)
+                    telemetryRow
+                    if speedManager.isDemoMode {
+                        demoSliderPanel
+                    }
+                    if let errorMsg = speedManager.lastErrorMessage {
+                        Text(errorMsg)
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundColor(MangaTheme.amberGlow)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 12)
+                    }
+                    Spacer(minLength: 2)
+                    controlButtons
                 }
-                if let errorMsg = speedManager.lastErrorMessage {
-                    Text(errorMsg)
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(MangaTheme.amberGlow)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 12)
-                }
-                Spacer(minLength: 4)
-                controlButtons
+                .padding(.horizontal, 16)
+                .padding(.vertical, geo.size.height < 760 ? 8 : 12)
+                .frame(width: geo.size.width, height: geo.size.height)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
         }
         .sheet(isPresented: $showSettings) {
             SettingsView()
@@ -91,7 +95,7 @@ struct ContentView: View {
     }
 
     // MARK: - Center Speedometer Panel
-    private var gaugePanel: some View {
+    private func gaugePanel(scale: CGFloat) -> some View {
         MangaPanel(
             borderColor: speedManager.isOverspeed ? MangaTheme.truenoRed : MangaTheme.paperWhite,
             fillColor: MangaTheme.panelDark.opacity(0.92)
@@ -102,7 +106,7 @@ struct ContentView: View {
                         .font(.system(size: 10, weight: .black, design: .monospaced))
                         .foregroundColor(MangaTheme.dimGray)
                     Spacer()
-                    Text(speedManager.customSoundName ?? "原厂 AE86 叮叮声")
+                    Text(speedManager.customSoundName ?? "AE86 定制叮叮声")
                         .font(.system(size: 10, weight: .bold))
                         .foregroundColor(MangaTheme.amberGlow)
                         .lineLimit(1)
@@ -116,6 +120,8 @@ struct ContentView: View {
                     isOverspeed: speedManager.isOverspeed,
                     chimePulse: speedManager.chimePulse
                 )
+                .scaleEffect(scale)
+                .frame(height: 300 * scale)
             }
             .frame(maxWidth: .infinity)
             .padding(.bottom, 8)
@@ -255,10 +261,13 @@ struct ContentView: View {
     }
 
     private var statusLabel: String {
-        if speedManager.isDemoMode { return "DEMO 模拟模式" }
+        if speedManager.isDemoMode { return "DEMO 模拟 · 灵动岛与后台已激活" }
         if speedManager.isMonitoring {
+            if speedManager.isCarPlayConnected {
+                return "CarPlay/车载音频 · 后台保活监测中"
+            }
             if speedManager.authorizationStatus == .authorizedAlways {
-                return "GPS 监测中 · 已开启后台保活"
+                return "GPS 监测中 · 灵动岛与后台保活"
             }
             return "GPS 监测中 · 建议设为“始终允许定位”"
         }

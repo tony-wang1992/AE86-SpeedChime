@@ -7,11 +7,11 @@
     <a href="https://tony-wang1992.github.io/AE86-SpeedChime/">
       <img src="https://img.shields.io/badge/在线交互演示（带声音）-立即体验-e61f2b?style=for-the-badge" alt="在线演示" />
     </a>
-    <a href="https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.0.0/AE86SpeedChime-Android-v1.0.0.apk">
-      <img src="https://img.shields.io/badge/下载_Android_APK-v1.0.0-ffc214?style=for-the-badge&logo=android&logoColor=000" alt="下载 Android APK" />
+    <a href="https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.1.0/AE86SpeedChime-Android-v1.1.0.apk">
+      <img src="https://img.shields.io/badge/下载_Android_APK-v1.1.0-ffc214?style=for-the-badge&logo=android&logoColor=000" alt="下载 Android APK" />
     </a>
-    <a href="https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.0.0/AE86SpeedChime-iOS-v1.0.0.ipa">
-      <img src="https://img.shields.io/badge/下载_iOS_IPA-v1.0.0-f5f5f0?style=for-the-badge&logo=apple&logoColor=000" alt="下载 iOS IPA" />
+    <a href="https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.1.0/AE86SpeedChime-iOS-v1.1.0.ipa">
+      <img src="https://img.shields.io/badge/下载_iOS_IPA-v1.1.0-f5f5f0?style=for-the-badge&logo=apple&logoColor=000" alt="下载 iOS IPA" />
     </a>
   </p>
 
@@ -33,14 +33,14 @@
 
 ---
 
-## 📦 双端成品下载（Android APK + iOS IPA）
+## 📦 双端成品下载（v1.1.0 · 灵动岛 &amp; CarPlay 后台保活版）
 
-前往 **[Releases v1.0.0 页面](https://github.com/tony-wang1992/AE86-SpeedChime/releases/latest)** 可直接下载双端成品：
+前往 **[Releases v1.1.0 页面](https://github.com/tony-wang1992/AE86-SpeedChime/releases/latest)** 可直接下载双端成品：
 
-| 平台 | 成品文件 | 系统要求 | 安装方式 |
+| 平台 | 成品文件 | 系统要求 | 亮点与安装方式 |
 | :--- | :--- | :--- | :--- |
-| **Android** | [`AE86SpeedChime-Android-v1.0.0.apk`](https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.0.0/AE86SpeedChime-Android-v1.0.0.apk) | Android 8.0+ | 已签名，手机端直接点击安装 |
-| **iOS** | [`AE86SpeedChime-iOS-v1.0.0.ipa`](https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.0.0/AE86SpeedChime-iOS-v1.0.0.ipa) | iOS 16.0+ | 使用 AltStore / SideStore / Sideloadly / 轻松签 / TrollStore 自签安装 |
+| **Android** | [`AE86SpeedChime-Android-v1.1.0.apk`](https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.1.0/AE86SpeedChime-Android-v1.1.0.apk) | Android 8.0+ | 已签名直装；含 WakeLock 后台保活 + **全机型灵动岛悬浮胶囊（上岛）** |
+| **iOS** | [`AE86SpeedChime-iOS-v1.1.0.ipa`](https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.1.0/AE86SpeedChime-iOS-v1.1.0.ipa) | iOS 16.0+ (iPhone X–18) | 静音保活音频通道 + **CarPlay 后台响铃** + **灵动岛 / 锁屏实时活动**，支持自签侧载安装 |
 
 ---
 

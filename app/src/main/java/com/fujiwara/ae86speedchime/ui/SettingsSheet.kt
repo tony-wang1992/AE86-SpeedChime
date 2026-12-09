@@ -25,6 +25,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,9 +45,12 @@ import kotlin.math.roundToInt
 @Composable
 fun SettingsScreen(
     state: SpeedUiState,
+    hasOverlayPermission: Boolean,
     onThresholdChange: (Double) -> Unit,
     onVolumeChange: (Float) -> Unit,
     onIntervalChange: (Double) -> Unit,
+    onIslandEnabledChange: (Boolean) -> Unit,
+    onRequestOverlayPermission: () -> Unit,
     onPickCustomAudio: () -> Unit,
     onPlayChimeOnce: () -> Unit,
     onResetDefaultSound: () -> Unit,
@@ -340,7 +345,74 @@ fun SettingsScreen(
                 }
             }
 
-            // 3. Background Tips
+            // 3. Dynamic Island Capsule Section
+            MangaPanel(
+                modifier = Modifier.fillMaxWidth(),
+                borderColor = MangaTheme.AmberGlow,
+                fillColor = MangaTheme.PanelDark
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "灵动岛悬浮胶囊（上岛）",
+                                color = MangaTheme.PaperWhite,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                            Text(
+                                text = "适配小米/华为/OPPO/vivo/车机全机型顶部挖孔胶囊，点击可展开",
+                                color = MangaTheme.DimGray,
+                                fontSize = 11.sp
+                            )
+                        }
+                        Switch(
+                            checked = state.islandEnabled,
+                            onCheckedChange = onIslandEnabledChange,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = MangaTheme.InkBlack,
+                                checkedTrackColor = MangaTheme.AmberGlow
+                            )
+                        )
+                    }
+
+                    if (!hasOverlayPermission) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MangaTheme.AmberGlow)
+                                .clickable { onRequestOverlayPermission() }
+                                .padding(vertical = 9.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "前往开启「显示在其他应用上层」权限",
+                                color = MangaTheme.InkBlack,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = "✓ 已获得悬浮窗权限 · 开始监测后自动上岛",
+                            color = MangaTheme.ActiveGreen,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
+            // 4. Background Tips
             MangaPanel(
                 modifier = Modifier.fillMaxWidth(),
                 borderColor = MangaTheme.DimGray,

@@ -135,16 +135,120 @@
     .phone-screen {
       position: relative;
       width: 100%;
-      min-height: 700px;
+      min-height: 720px;
       background: var(--ink-black);
       border-radius: 24px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 14px;
+      padding: 12px 14px 14px;
       gap: 10px;
       border: 2px solid #222;
+    }
+
+    /* Interactive Dynamic Island Preview */
+    .dynamic-island-wrap {
+      display: flex;
+      justify-content: center;
+      position: relative;
+      z-index: 6;
+      margin-bottom: 2px;
+    }
+
+    .dynamic-island {
+      background: #050507;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      border-radius: 22px;
+      padding: 6px 14px;
+      color: var(--paper-white);
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+      min-width: 176px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.75);
+      user-select: none;
+    }
+
+    .dynamic-island.danger {
+      border-color: var(--trueno-red);
+      box-shadow: 0 0 14px rgba(230, 31, 43, 0.55);
+    }
+
+    .dynamic-island.pulse {
+      border-color: var(--amber-glow);
+      transform: scale(1.03);
+    }
+
+    .dynamic-island.expanded {
+      width: 100%;
+      border-radius: 20px;
+      padding: 11px 14px;
+    }
+
+    .di-compact {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .di-expanded {
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .dynamic-island.expanded .di-compact {
+      display: none;
+    }
+
+    .dynamic-island.expanded .di-expanded {
+      display: flex;
+    }
+
+    .di-exp-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .di-bar {
+      display: grid;
+      grid-template-columns: repeat(14, 1fr);
+      gap: 3px;
+      align-items: center;
+      height: 9px;
+    }
+
+    .di-seg {
+      height: 5px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .di-seg.lit {
+      height: 8px;
+      background: var(--paper-white);
+    }
+
+    .di-seg.red-dim {
+      background: rgba(230, 31, 43, 0.26);
+    }
+
+    .di-seg.red-lit {
+      height: 8px;
+      background: var(--trueno-red);
+    }
+
+    .di-exp-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--dim-gray);
     }
 
     #speedLinesCanvas {
@@ -599,10 +703,10 @@
       </div>
     </div>
     <div class="hero-links">
-      <a class="btn-link btn-download" href="https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.0.0/AE86SpeedChime-Android-v1.0.0.apk" target="_blank" rel="noopener">
+      <a class="btn-link btn-download" href="https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.1.0/AE86SpeedChime-Android-v1.1.0.apk" target="_blank" rel="noopener">
         ⬇ 下载 Android APK
       </a>
-      <a class="btn-link btn-download" style="background: var(--amber-glow); color: var(--ink-black);" href="https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.0.0/AE86SpeedChime-iOS-v1.0.0.ipa" target="_blank" rel="noopener">
+      <a class="btn-link btn-download" style="background: var(--amber-glow); color: var(--ink-black);" href="https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.1.0/AE86SpeedChime-iOS-v1.1.0.ipa" target="_blank" rel="noopener">
         ⬇ 下载 iOS IPA
       </a>
       <a class="btn-link btn-github" href="https://github.com/tony-wang1992/AE86-SpeedChime" target="_blank" rel="noopener">
@@ -619,6 +723,30 @@
         <div class="overspeed-vignette" id="overspeedVignette"></div>
 
         <div class="screen-layer">
+          <!-- Interactive Dynamic Island -->
+          <div class="dynamic-island-wrap">
+            <div class="dynamic-island" id="dynamicIsland" title="点击展开/收起 AE86 灵动岛">
+              <div class="di-compact">
+                <span id="diCompactLeft" style="font-family: monospace;">AE86</span>
+                <span id="diCompactRight" style="font-style: italic; color: var(--amber-glow);">0 km/h</span>
+              </div>
+              <div class="di-expanded">
+                <div class="di-exp-top">
+                  <div>
+                    <div style="font-size: 11px; font-weight: 900;">藤原とうふ店（自家用）</div>
+                    <div style="font-size: 9px; font-family: monospace; color: var(--amber-glow);">AE86 · CARPLAY / 后台保活</div>
+                  </div>
+                  <div id="diExpSpeed" style="font-size: 22px; font-weight: 900; font-style: italic;">0 KM/H</div>
+                </div>
+                <div class="di-bar" id="diBar"></div>
+                <div class="di-exp-foot">
+                  <span id="diExpThreshold">预警 120 km/h</span>
+                  <span id="diExpStatus" style="color: var(--active-green); font-weight: 900;">后台测速中 · 点击收起</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Header -->
           <div class="manga-panel header-panel" id="headerPanel">
             <div>
@@ -749,15 +877,15 @@
 
       <div class="manga-panel deck-card">
         <h2>
-          <span>双端成品下载 (v1.0.0)</span>
+          <span>双端成品下载 (v1.1.0 · 支持灵动岛 &amp; CarPlay)</span>
           <span class="pill-note">Android + iOS</span>
         </h2>
         <div class="audio-upload-row" style="margin-top: 4px;">
-          <a class="btn-link btn-download" style="flex: 1; justify-content: center;" href="https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.0.0/AE86SpeedChime-Android-v1.0.0.apk" target="_blank" rel="noopener">
-            ⬇ Android APK（10.4 MB · 已签名直装）
+          <a class="btn-link btn-download" style="flex: 1; justify-content: center;" href="https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.1.0/AE86SpeedChime-Android-v1.1.0.apk" target="_blank" rel="noopener">
+            ⬇ Android APK（已签名直装 · 支持上岛）
           </a>
-          <a class="btn-link btn-download" style="flex: 1; justify-content: center; background: var(--amber-glow); color: var(--ink-black);" href="https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.0.0/AE86SpeedChime-iOS-v1.0.0.ipa" target="_blank" rel="noopener">
-            ⬇ iOS IPA（295 KB · 支持自签侧载）
+          <a class="btn-link btn-download" style="flex: 1; justify-content: center; background: var(--amber-glow); color: var(--ink-black);" href="https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.1.0/AE86SpeedChime-iOS-v1.1.0.ipa" target="_blank" rel="noopener">
+            ⬇ iOS IPA（iPhone X–18 · 灵动岛 &amp; CarPlay）
           </a>
         </div>
         <ul class="tip-list" style="margin-top: 12px;">
@@ -1052,9 +1180,51 @@
       banner.classList.toggle('visible', state.isOverspeed);
       banner.classList.toggle('pulse', state.chimePulse);
 
+      // Update Dynamic Island preview
+      const island = document.getElementById('dynamicIsland');
+      island.classList.toggle('danger', state.isOverspeed);
+      island.classList.toggle('pulse', state.isOverspeed && state.chimePulse);
+      const diLeft = document.getElementById('diCompactLeft');
+      diLeft.textContent = state.isOverspeed ? '🔔 AE86' : 'AE86';
+      diLeft.style.color = state.isOverspeed ? 'var(--trueno-red)' : 'var(--paper-white)';
+      const diRight = document.getElementById('diCompactRight');
+      diRight.textContent = `${rounded} km/h`;
+      diRight.style.color = state.isOverspeed ? 'var(--trueno-red)' : 'var(--amber-glow)';
+      const diExpSpeed = document.getElementById('diExpSpeed');
+      diExpSpeed.textContent = `${rounded} KM/H`;
+      diExpSpeed.style.color = state.isOverspeed ? 'var(--trueno-red)' : 'var(--paper-white)';
+      document.getElementById('diExpThreshold').textContent = `预警 ${Math.round(state.threshold)} km/h`;
+      const diExpStatus = document.getElementById('diExpStatus');
+      if (state.isOverspeed) {
+        diExpStatus.textContent = '🔔 キンコン！超速预警！';
+        diExpStatus.style.color = 'var(--trueno-red)';
+      } else {
+        diExpStatus.textContent = '后台测速中 · 点击收起';
+        diExpStatus.style.color = 'var(--active-green)';
+      }
+      const diBar = document.getElementById('diBar');
+      if (diBar.children.length === 0) {
+        for (let i = 0; i < 14; i++) {
+          const d = document.createElement('div');
+          d.className = 'di-seg';
+          diBar.appendChild(d);
+        }
+      }
+      for (let i = 0; i < 14; i++) {
+        const segSpeed = ((i + 1) / 14) * 200;
+        const lit = state.speed >= segSpeed - 8 && state.speed > 0.5;
+        const red = segSpeed >= state.threshold;
+        const el = diBar.children[i];
+        el.className = 'di-seg' + (lit ? (red ? ' red-lit' : ' lit') : (red ? ' red-dim' : ''));
+      }
+
       drawSpeedLines();
       drawGauge();
     }
+
+    document.getElementById('dynamicIsland').addEventListener('click', () => {
+      document.getElementById('dynamicIsland').classList.toggle('expanded');
+    });
 
     // Event bindings
     document.getElementById('speedSlider').addEventListener('input', (e) => {

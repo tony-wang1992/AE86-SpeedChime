@@ -16,6 +16,7 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
@@ -50,6 +51,8 @@ class SpeedMonitorService : Service(), LocationListener {
     }
 
     private var locationManager: LocationManager? = null
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var islandOverlay: DynamicIslandOverlay? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onCreate() {
@@ -57,6 +60,9 @@ class SpeedMonitorService : Service(), LocationListener {
         SpeedMonitorRepository.init(this)
         createNotificationChannel()
         locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        islandOverlay = DynamicIslandOverlay(this) {
+            stop(this)
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -89,12 +95,31 @@ class SpeedMonitorService : Service(), LocationListener {
 
         serviceScope.launch {
             SpeedMonitorRepository.uiState.collectLatest { state ->
+                islandOverlay?.update(state)
                 if (state.isMonitoring) {
                     val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                     nm.notify(NOTIFICATION_ID, buildNotification(state))
                 }
             }
         }
+    }
+
+    private fun acquireWakeLock() {
+        if (wakeLock?.isHeld == true) return
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AE86SpeedChime::SpeedMonitor").apply {
+            setReferenceCounted(false)
+            acquire(8 * 60 * 60 * 1000L)
+        }
+    }
+
+    private fun releaseWakeLock() {
+        runCatching {
+            if (wakeLock?.isHeld == true) {
+                wakeLock?.release()
+            }
+        }
+        wakeLock = null
     }
 
     private fun startTracking() {
@@ -111,6 +136,7 @@ class SpeedMonitorService : Service(), LocationListener {
         }
 
         val lm = locationManager ?: return
+        acquireWakeLock()
         runCatching {
             lm.removeUpdates(this)
             if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
@@ -134,6 +160,8 @@ class SpeedMonitorService : Service(), LocationListener {
         runCatching {
             locationManager?.removeUpdates(this)
         }
+        releaseWakeLock()
+        islandOverlay?.hide()
         SpeedMonitorRepository.setMonitoring(false)
     }
 
@@ -186,14 +214,24 @@ class SpeedMonitorService : Service(), LocationListener {
         }
         val text = "后台 GPS 监测中 · 预警阈值 $thresholdInt km/h"
 
+        val liveExtras = Bundle().apply {
+            putBoolean("android.requestPromotedOngoing", true)
+            putString("android.shortCriticalText", "$speedInt km/h")
+        }
+
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(title)
             .setContentText(text)
             .setSmallIcon(android.R.drawable.ic_menu_compass)
+            .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setColor(if (state.isOverspeed) 0xFFE61F2B.toInt() else 0xFF0D0D0F.toInt())
+            .setColorized(true)
             .setContentIntent(openPending)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
+            .addExtras(liveExtras)
             .addAction(android.R.drawable.ic_media_pause, "停止监测", stopPending)
             .build()
     }

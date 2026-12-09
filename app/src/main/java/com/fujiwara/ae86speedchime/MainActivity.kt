@@ -1,9 +1,12 @@
 package com.fujiwara.ae86speedchime
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -63,9 +66,17 @@ class MainActivity : ComponentActivity() {
             if (showSettings) {
                 SettingsScreen(
                     state = uiState,
+                    hasOverlayPermission = Settings.canDrawOverlays(this),
                     onThresholdChange = { SpeedMonitorRepository.setSpeedThreshold(it) },
                     onVolumeChange = { SpeedMonitorRepository.setChimeVolume(it) },
                     onIntervalChange = { SpeedMonitorRepository.setChimeInterval(it) },
+                    onIslandEnabledChange = { enabled ->
+                        SpeedMonitorRepository.setIslandEnabled(enabled)
+                        if (enabled && !Settings.canDrawOverlays(this)) {
+                            openOverlayPermissionSettings()
+                        }
+                    },
+                    onRequestOverlayPermission = { openOverlayPermissionSettings() },
                     onPickCustomAudio = { audioPickerLauncher.launch(arrayOf("audio/*")) },
                     onPlayChimeOnce = { SpeedMonitorRepository.playChimeOnce() },
                     onResetDefaultSound = { SpeedMonitorRepository.resetToDefaultSound() },
@@ -83,6 +94,14 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    private fun openOverlayPermissionSettings() {
+        val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:$packageName")
+        )
+        startActivity(intent)
     }
 
     private fun handleToggleMonitoring(currentlyMonitoring: Boolean) {

@@ -14,15 +14,23 @@ final class SpeedMonitorManager: NSObject, ObservableObject, CLLocationManagerDe
     @Published var isMonitoring: Bool = false
     @Published var isOverspeed: Bool = false
     @Published var chimePulse: Bool = false
+    @Published var isCarPlayConnected: Bool = false
     @Published var lastErrorMessage: String? = nil
 
     // MARK: - Demo Mode (for indoor testing without driving)
     @Published var isDemoMode: Bool = false {
         didSet {
             if isDemoMode {
+                configureAudioSession()
+                startBackgroundAudioKeepAlive()
+                syncLiveActivity(startIfMissing: true, force: true)
                 evaluateOverspeed(for: demoSpeedKmh)
             } else {
                 evaluateOverspeed(for: currentSpeedKmh)
+                if !isMonitoring {
+                    stopBackgroundAudioKeepAlive()
+                    LiveActivityCoordinator.shared.stop()
+                }
             }
         }
     }
@@ -74,7 +82,10 @@ final class SpeedMonitorManager: NSObject, ObservableObject, CLLocationManagerDe
     // MARK: - Private Properties
     private let locationManager = CLLocationManager()
     private var audioPlayer: AVAudioPlayer?
-    private var chimeTimer: Timer?
+    private var keepAlivePlayer: AVAudioPlayer?
+    private let chimeQueue = DispatchQueue(label: "com.fujiwara.ae86.chime", qos: .userInteractive)
+    private var chimeDispatchTimer: DispatchSourceTimer?
+    private var isAudioSessionConfigured: Bool = false
     private var smoothedSpeedKmh: Double = 0.0
 
     private enum Keys {
@@ -109,6 +120,9 @@ final class SpeedMonitorManager: NSObject, ObservableObject, CLLocationManagerDe
 
         configureAudioSession()
         loadAudioPlayer()
+        loadKeepAlivePlayer()
+        refreshCarPlayRouteState()
+        registerAudioSessionObservers()
     }
 
     // MARK: - Monitoring Controls
@@ -134,6 +148,8 @@ final class SpeedMonitorManager: NSObject, ObservableObject, CLLocationManagerDe
         locationManager.startUpdatingLocation()
         isMonitoring = true
         UIApplication.shared.isIdleTimerDisabled = true
+        startBackgroundAudioKeepAlive()
+        syncLiveActivity(startIfMissing: true, force: true)
     }
 
     func stopMonitoring() {
@@ -144,6 +160,8 @@ final class SpeedMonitorManager: NSObject, ObservableObject, CLLocationManagerDe
         if !isDemoMode {
             stopChimeLoop()
             isOverspeed = false
+            stopBackgroundAudioKeepAlive()
+            LiveActivityCoordinator.shared.stop()
         }
         UIApplication.shared.isIdleTimerDisabled = false
     }
@@ -160,14 +178,117 @@ final class SpeedMonitorManager: NSObject, ObservableObject, CLLocationManagerDe
         maxSpeedKmh = displayedSpeedKmh
     }
 
-    // MARK: - Audio Engine
+    // MARK: - Audio Engine (Background & CarPlay Safe)
     private func configureAudioSession() {
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            let options: AVAudioSession.CategoryOptions = [
+                .mixWithOthers,
+                .allowBluetoothA2DP,
+                .allowAirPlay
+            ]
+            try session.setCategory(.playback, mode: .default, options: options)
             try session.setActive(true)
+            isAudioSessionConfigured = true
+            refreshCarPlayRouteState()
         } catch {
-            lastErrorMessage = "音频会话初始化失败: \(error.localizedDescription)"
+            // Avoid overwriting existing UI errors when re-activating in background
+            if !isAudioSessionConfigured {
+                lastErrorMessage = "音频会话初始化失败: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func registerAudioSessionObservers() {
+        NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            guard let userInfo = notification.userInfo,
+                  let rawType = userInfo[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: rawType) else { return }
+            Task { @MainActor [weak self] in
+                guard let self = self else { return }
+                if type == .ended {
+                    self.configureAudioSession()
+                    if self.isMonitoring || self.isDemoMode {
+                        self.startBackgroundAudioKeepAlive()
+                    }
+                    if self.isOverspeed {
+                        self.startChimeLoop()
+                    }
+                }
+            }
+        }
+
+        NotificationCenter.default.addObserver(
+            forName: AVAudioSession.routeChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self = self else { return }
+                self.refreshCarPlayRouteState()
+                if self.isMonitoring || self.isDemoMode {
+                    self.configureAudioSession()
+                    self.startBackgroundAudioKeepAlive()
+                }
+                self.syncLiveActivity(startIfMissing: false, force: true)
+            }
+        }
+    }
+
+    private func refreshCarPlayRouteState() {
+        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
+        isCarPlayConnected = outputs.contains { output in
+            output.portType == .carAudio || output.portType == .bluetoothA2DP
+        }
+    }
+
+    private func loadKeepAlivePlayer() {
+        guard let url = Bundle.main.url(forResource: "silent_keepalive", withExtension: "wav") else { return }
+        if let player = try? AVAudioPlayer(contentsOf: url) {
+            player.numberOfLoops = -1
+            player.volume = 0.0
+            player.prepareToPlay()
+            keepAlivePlayer = player
+        }
+    }
+
+    private func startBackgroundAudioKeepAlive() {
+        if keepAlivePlayer == nil {
+            loadKeepAlivePlayer()
+        }
+        guard let player = keepAlivePlayer else { return }
+        if !player.isPlaying {
+            player.volume = 0.0
+            player.play()
+        }
+    }
+
+    private func stopBackgroundAudioKeepAlive() {
+        keepAlivePlayer?.stop()
+    }
+
+    private func syncLiveActivity(startIfMissing: Bool, force: Bool = false) {
+        let speedInt = Int(round(displayedSpeedKmh))
+        let thresholdInt = Int(round(speedThresholdKmh))
+        if startIfMissing {
+            LiveActivityCoordinator.shared.startIfSupported(
+                speedKmh: speedInt,
+                thresholdKmh: thresholdInt,
+                isOverspeed: isOverspeed,
+                isCarPlayAudioActive: isCarPlayConnected
+            )
+        } else {
+            LiveActivityCoordinator.shared.updateIfNeeded(
+                speedKmh: speedInt,
+                thresholdKmh: thresholdInt,
+                isOverspeed: isOverspeed,
+                isCarPlayAudioActive: isCarPlayConnected,
+                force: force
+            )
         }
     }
 
@@ -201,14 +322,20 @@ final class SpeedMonitorManager: NSObject, ObservableObject, CLLocationManagerDe
     }
 
     func playChimeOnce() {
-        configureAudioSession()
+        if !isAudioSessionConfigured {
+            configureAudioSession()
+        }
         if audioPlayer == nil {
             loadAudioPlayer()
         }
         guard let player = audioPlayer else { return }
         player.currentTime = 0
         player.volume = chimeVolume
-        player.play()
+        if !player.play() {
+            configureAudioSession()
+            player.prepareToPlay()
+            player.play()
+        }
 
         chimePulse = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { [weak self] in
@@ -263,26 +390,40 @@ final class SpeedMonitorManager: NSObject, ObservableObject, CLLocationManagerDe
     // MARK: - Overspeed Logic
     private func evaluateOverspeed(for speedKmh: Double) {
         let hysteresis: Double = 2.0
+        var stateChanged = false
         if !isOverspeed && speedKmh >= speedThresholdKmh {
             isOverspeed = true
+            stateChanged = true
             startChimeLoop()
         } else if isOverspeed && speedKmh < max(0, speedThresholdKmh - hysteresis) {
             isOverspeed = false
+            stateChanged = true
             stopChimeLoop()
+        }
+        if isMonitoring || isDemoMode {
+            syncLiveActivity(startIfMissing: isDemoMode && !isMonitoring, force: stateChanged)
         }
     }
 
     private func startChimeLoop() {
         stopChimeLoop()
         playChimeOnce()
-        let timer = Timer(timeInterval: chimeIntervalSeconds, repeats: true) { [weak self] _ in
+
+        let intervalNs = UInt64(max(0.35, chimeIntervalSeconds) * 1_000_000_000)
+        let timer = DispatchSource.makeTimerSource(queue: chimeQueue)
+        timer.schedule(
+            deadline: .now() + .nanoseconds(Int(intervalNs)),
+            repeating: .nanoseconds(Int(intervalNs)),
+            leeway: .milliseconds(30)
+        )
+        timer.setEventHandler { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self = self, self.isOverspeed else { return }
                 self.playChimeOnce()
             }
         }
-        RunLoop.main.add(timer, forMode: .common)
-        chimeTimer = timer
+        timer.resume()
+        chimeDispatchTimer = timer
     }
 
     private func restartChimeTimer() {
@@ -292,8 +433,8 @@ final class SpeedMonitorManager: NSObject, ObservableObject, CLLocationManagerDe
     }
 
     private func stopChimeLoop() {
-        chimeTimer?.invalidate()
-        chimeTimer = nil
+        chimeDispatchTimer?.cancel()
+        chimeDispatchTimer = nil
     }
 
     // MARK: - CLLocationManagerDelegate
