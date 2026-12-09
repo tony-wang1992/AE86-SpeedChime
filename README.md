@@ -4,13 +4,13 @@
   <p><strong>头文字D漫画风格的 Android &amp; iOS 双端实时 GPS 车速监测与超速「キンコン！叮叮叮！」提示音 App</strong></p>
 
   <p>
-    <a href="https://tony-wang1992.github.io/AE86SpeedChime-Android/">
+    <a href="https://tony-wang1992.github.io/AE86-SpeedChime/">
       <img src="https://img.shields.io/badge/在线交互演示（带声音）-立即体验-e61f2b?style=for-the-badge" alt="在线演示" />
     </a>
-    <a href="https://github.com/tony-wang1992/AE86SpeedChime-Android/releases/download/v1.0.0/AE86SpeedChime-Android-v1.0.0.apk">
+    <a href="https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.0.0/AE86SpeedChime-Android-v1.0.0.apk">
       <img src="https://img.shields.io/badge/下载_Android_APK-v1.0.0-ffc214?style=for-the-badge&logo=android&logoColor=000" alt="下载 Android APK" />
     </a>
-    <a href="https://github.com/tony-wang1992/AE86SpeedChime-Android/releases/download/v1.0.0/AE86SpeedChime-iOS-v1.0.0.ipa">
+    <a href="https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.0.0/AE86SpeedChime-iOS-v1.0.0.ipa">
       <img src="https://img.shields.io/badge/下载_iOS_IPA-v1.0.0-f5f5f0?style=for-the-badge&logo=apple&logoColor=000" alt="下载 iOS IPA" />
     </a>
   </p>
@@ -29,18 +29,18 @@
 
 无需安装 App，直接在浏览器中体验完整的头文字D漫画仪表盘与真实 AE86 超速「叮叮叮」提示音：
 
-👉 **[点击打开在线演示与双端下载页（支持一键模拟秋名山加速、拖动车速滑块、调节阈值/音量/节奏及导入本地音频试听）](https://tony-wang1992.github.io/AE86SpeedChime-Android/)**
+👉 **[点击打开在线演示与双端下载页（支持一键模拟秋名山加速、拖动车速滑块、调节阈值/音量/节奏及导入本地音频试听）](https://tony-wang1992.github.io/AE86-SpeedChime/)**
 
 ---
 
 ## 📦 双端成品下载（Android APK + iOS IPA）
 
-前往 **[Releases v1.0.0 页面](https://github.com/tony-wang1992/AE86SpeedChime-Android/releases/latest)** 可直接下载双端成品：
+前往 **[Releases v1.0.0 页面](https://github.com/tony-wang1992/AE86-SpeedChime/releases/latest)** 可直接下载双端成品：
 
 | 平台 | 成品文件 | 系统要求 | 安装方式 |
 | :--- | :--- | :--- | :--- |
-| **Android** | [`AE86SpeedChime-Android-v1.0.0.apk`](https://github.com/tony-wang1992/AE86SpeedChime-Android/releases/download/v1.0.0/AE86SpeedChime-Android-v1.0.0.apk) | Android 8.0+ | 已签名，手机端直接点击安装 |
-| **iOS** | [`AE86SpeedChime-iOS-v1.0.0.ipa`](https://github.com/tony-wang1992/AE86SpeedChime-Android/releases/download/v1.0.0/AE86SpeedChime-iOS-v1.0.0.ipa) | iOS 16.0+ | 使用 AltStore / SideStore / Sideloadly / 轻松签 / TrollStore 自签安装 |
+| **Android** | [`AE86SpeedChime-Android-v1.0.0.apk`](https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.0.0/AE86SpeedChime-Android-v1.0.0.apk) | Android 8.0+ | 已签名，手机端直接点击安装 |
+| **iOS** | [`AE86SpeedChime-iOS-v1.0.0.ipa`](https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.0.0/AE86SpeedChime-iOS-v1.0.0.ipa) | iOS 16.0+ | 使用 AltStore / SideStore / Sideloadly / 轻松签 / TrollStore 自签安装 |
 
 ---
 
