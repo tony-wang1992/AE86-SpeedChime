@@ -1,17 +1,20 @@
 <div align="center">
   <img src="docs/app_icon.png" alt="AE86 极速叮叮" width="110" />
-  <h1>AE86 极速叮叮 (AE86 Speed Chime · Android &amp; iOS)</h1>
-  <p><strong>头文字D漫画风格的 Android &amp; iOS 双端实时 GPS 车速监测与超速「キンコン！叮叮叮！」提示音 App</strong></p>
+  <h1>AE86 极速叮叮 (AE86 Speed Chime · 澎湃OS / Android / iOS)</h1>
+  <p><strong>头文字D漫画风格的实时 GPS 车速监测与超速「キンコン！叮叮叮！」提示音 App（含小米澎湃OS 专版）</strong></p>
 
   <p>
     <a href="https://tony-wang1992.github.io/AE86-SpeedChime/">
       <img src="https://img.shields.io/badge/在线交互演示（带声音）-立即体验-e61f2b?style=for-the-badge" alt="在线演示" />
     </a>
-    <a href="https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.1.0/AE86SpeedChime-Android-v1.1.0.apk">
-      <img src="https://img.shields.io/badge/下载_Android_APK-v1.1.0-ffc214?style=for-the-badge&logo=android&logoColor=000" alt="下载 Android APK" />
+    <a href="https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.2.0/AE86SpeedChime-HyperOS-v1.2.0.apk">
+      <img src="https://img.shields.io/badge/小米澎湃OS_专版-v1.2.0-ff6900?style=for-the-badge&logo=xiaomi&logoColor=fff" alt="下载小米澎湃OS专版" />
     </a>
-    <a href="https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.1.0/AE86SpeedChime-iOS-v1.1.0.ipa">
-      <img src="https://img.shields.io/badge/下载_iOS_IPA-v1.1.0-f5f5f0?style=for-the-badge&logo=apple&logoColor=000" alt="下载 iOS IPA" />
+    <a href="https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.2.0/AE86SpeedChime-Android-v1.2.0.apk">
+      <img src="https://img.shields.io/badge/Android_通用版-v1.2.0-ffc214?style=for-the-badge&logo=android&logoColor=000" alt="下载 Android APK" />
+    </a>
+    <a href="https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.2.0/AE86SpeedChime-iOS-v1.2.0.ipa">
+      <img src="https://img.shields.io/badge/iOS_灵动岛版-v1.2.0-f5f5f0?style=for-the-badge&logo=apple&logoColor=000" alt="下载 iOS IPA" />
     </a>
   </p>
 
@@ -33,14 +36,15 @@
 
 ---
 
-## 📦 双端成品下载（v1.1.0 · 灵动岛 &amp; CarPlay 后台保活版）
+## 📦 全平台成品下载（v1.2.0 · 新增小米澎湃OS 专版）
 
-前往 **[Releases v1.1.0 页面](https://github.com/tony-wang1992/AE86-SpeedChime/releases/latest)** 可直接下载双端成品：
+前往 **[Releases v1.2.0 页面](https://github.com/tony-wang1992/AE86-SpeedChime/releases/latest)** 可直接下载全平台成品：
 
-| 平台 | 成品文件 | 系统要求 | 亮点与安装方式 |
+| 平台 | 成品文件 | 系统要求 | 专属特性与安装方式 |
 | :--- | :--- | :--- | :--- |
-| **Android** | [`AE86SpeedChime-Android-v1.1.0.apk`](https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.1.0/AE86SpeedChime-Android-v1.1.0.apk) | Android 8.0+ | 已签名直装；含 WakeLock 后台保活 + **全机型灵动岛悬浮胶囊（上岛）** |
-| **iOS** | [`AE86SpeedChime-iOS-v1.1.0.ipa`](https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.1.0/AE86SpeedChime-iOS-v1.1.0.ipa) | iOS 16.0+ (iPhone X–18) | 静音保活音频通道 + **CarPlay 后台响铃** + **灵动岛 / 锁屏实时活动**，支持自签侧载安装 |
+| **小米澎湃OS 专版** | [`AE86SpeedChime-HyperOS-v1.2.0.apk`](https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.2.0/AE86SpeedChime-HyperOS-v1.2.0.apk) | HyperOS 1/2/3 / MIUI | **焦点通知/超级岛协议 (`miui.focus.param`)** + 息屏 AOD + **X 轴马达同步振感** + **4×2 桌面小组件** + 一键直达澎湃自启动/神隐模式保活中心 |
+| **Android 通用版** | [`AE86SpeedChime-Android-v1.2.0.apk`](https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.2.0/AE86SpeedChime-Android-v1.2.0.apk) | Android 8.0+ | 已签名直装；含 WakeLock 后台保活 + **全机型灵动岛悬浮胶囊（上岛）** |
+| **iOS 版** | [`AE86SpeedChime-iOS-v1.2.0.ipa`](https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.2.0/AE86SpeedChime-iOS-v1.2.0.ipa) | iOS 16.0+ (iPhone X–18) | 静音保活音频通道 + **CarPlay 后台响铃** + **原生灵动岛 / 锁屏实时活动**，支持自签侧载安装 |
 
 ---
 

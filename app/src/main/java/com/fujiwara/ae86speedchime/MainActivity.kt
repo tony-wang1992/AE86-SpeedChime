@@ -67,16 +67,21 @@ class MainActivity : ComponentActivity() {
                 SettingsScreen(
                     state = uiState,
                     hasOverlayPermission = Settings.canDrawOverlays(this),
+                    isIgnoringBatteryOpt = HyperOSHelper.isIgnoringBatteryOptimizations(this),
                     onThresholdChange = { SpeedMonitorRepository.setSpeedThreshold(it) },
                     onVolumeChange = { SpeedMonitorRepository.setChimeVolume(it) },
                     onIntervalChange = { SpeedMonitorRepository.setChimeInterval(it) },
                     onIslandEnabledChange = { enabled ->
                         SpeedMonitorRepository.setIslandEnabled(enabled)
                         if (enabled && !Settings.canDrawOverlays(this)) {
-                            openOverlayPermissionSettings()
+                            HyperOSHelper.openOverlayPermissionSettings(this)
                         }
                     },
-                    onRequestOverlayPermission = { openOverlayPermissionSettings() },
+                    onHapticEnabledChange = { SpeedMonitorRepository.setHapticEnabled(it) },
+                    onRequestOverlayPermission = { HyperOSHelper.openOverlayPermissionSettings(this) },
+                    onOpenAutoStart = { HyperOSHelper.openAutoStartSettings(this) },
+                    onOpenBatteryOpt = { HyperOSHelper.openBatteryOptimizationSettings(this) },
+                    onOpenHyperOSPermEditor = { HyperOSHelper.openHyperOSPermissionEditor(this) },
                     onPickCustomAudio = { audioPickerLauncher.launch(arrayOf("audio/*")) },
                     onPlayChimeOnce = { SpeedMonitorRepository.playChimeOnce() },
                     onResetDefaultSound = { SpeedMonitorRepository.resetToDefaultSound() },

@@ -96,6 +96,7 @@ class SpeedMonitorService : Service(), LocationListener {
         serviceScope.launch {
             SpeedMonitorRepository.uiState.collectLatest { state ->
                 islandOverlay?.update(state)
+                AE86WidgetProvider.updateAllWidgets(this@SpeedMonitorService, state)
                 if (state.isMonitoring) {
                     val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                     nm.notify(NOTIFICATION_ID, buildNotification(state))
@@ -214,10 +215,8 @@ class SpeedMonitorService : Service(), LocationListener {
         }
         val text = "后台 GPS 监测中 · 预警阈值 $thresholdInt km/h"
 
-        val liveExtras = Bundle().apply {
-            putBoolean("android.requestPromotedOngoing", true)
-            putString("android.shortCriticalText", "$speedInt km/h")
-        }
+        val carConnected = HyperOSHelper.isCarAudioConnected(this)
+        val liveExtras = HyperOSFocusNotifier.buildFocusExtras(state, carConnected)
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(title)

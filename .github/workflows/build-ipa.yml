@@ -37,29 +37,29 @@ jobs:
         run: |
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/AE86SpeedChime.app Payload/
-          zip -r ../AE86SpeedChime-iOS-v1.1.0.ipa Payload
-          ls -lh ../AE86SpeedChime-iOS-v1.1.0.ipa
+          zip -r ../AE86SpeedChime-iOS-v1.2.0.ipa Payload
+          ls -lh ../AE86SpeedChime-iOS-v1.2.0.ipa
 
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
           name: AE86SpeedChime-iOS-IPA
-          path: AE86SpeedChime-iOS-v1.1.0.ipa
+          path: AE86SpeedChime-iOS-v1.2.0.ipa
 
       - name: Publish IPA to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v1.1.0"
-          NOTES="AE86 极速叮叮 v1.1.0 双端重大更新：
-          - **iOS 后台音频保活 & CarPlay 适配**：内置静音保活音频通道 + 音频中断/路由切换自动恢复，彻底解决锁屏、后台切导航及连接 CarPlay 时无提示音问题；全屏适配 iPhone X 至 iPhone 18。
-          - **iOS 灵动岛 + 锁屏实时活动 (Live Activity)**：支持紧凑胶囊、长按展开分段车速条与超速红闪预警。
-          - **Android 后台 WakeLock 保活 + 全机型灵动岛悬浮胶囊（上岛）**：适配小米/华为/OPPO/vivo/车机顶部挖孔胶囊，并支持 Android 15/16 Live Updates 实时通知。"
+          TAG="v1.2.0"
+          NOTES="AE86 极速叮叮 v1.2.0 全平台发布（新增小米澎湃OS 专版）：
+          - **小米澎湃OS 专版** (\`AE86SpeedChime-HyperOS-v1.2.0.apk\`)：深度适配澎湃焦点通知协议 (\`miui.focus.param\`) 与超级岛/息屏 AOD 车速显示、澎湃 X 轴线性马达双节拍同步振感、澎湃智联/CarWith 车载蓝牙识别、一键直达澎湃自启动/神隐模式/后台弹窗权限中心，并附带 **4×2 澎湃桌面仪表小组件**。
+          - **Android 通用版** (\`AE86SpeedChime-Android-v1.2.0.apk\`)：全品牌通用，含 WakeLock 后台保活与全机型灵动岛悬浮胶囊。
+          - **iOS 灵动岛 & CarPlay 版** (\`AE86SpeedChime-iOS-v1.2.0.ipa\`)：适配 iPhone X 至 iPhone 18，静音保活通道 + CarPlay 后台响铃 + 原生灵动岛。"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" AE86SpeedChime-iOS-v1.1.0.ipa --clobber
-            gh release edit "$TAG" --title "AE86 极速叮叮 v1.1.0 (灵动岛 & CarPlay 后台保活版)" --notes "$NOTES"
+            gh release upload "$TAG" AE86SpeedChime-iOS-v1.2.0.ipa --clobber
+            gh release edit "$TAG" --title "AE86 极速叮叮 v1.2.0 (小米澎湃OS 专版 + Android + iOS)" --notes "$NOTES"
           else
-            gh release create "$TAG" AE86SpeedChime-iOS-v1.1.0.ipa \
-              --title "AE86 极速叮叮 v1.1.0 (灵动岛 & CarPlay 后台保活版)" \
+            gh release create "$TAG" AE86SpeedChime-iOS-v1.2.0.ipa \
+              --title "AE86 极速叮叮 v1.2.0 (小米澎湃OS 专版 + Android + iOS)" \
               --notes "$NOTES"
           fi

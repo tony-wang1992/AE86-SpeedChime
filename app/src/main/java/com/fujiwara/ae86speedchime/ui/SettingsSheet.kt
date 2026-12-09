@@ -46,11 +46,16 @@ import kotlin.math.roundToInt
 fun SettingsScreen(
     state: SpeedUiState,
     hasOverlayPermission: Boolean,
+    isIgnoringBatteryOpt: Boolean,
     onThresholdChange: (Double) -> Unit,
     onVolumeChange: (Float) -> Unit,
     onIntervalChange: (Double) -> Unit,
     onIslandEnabledChange: (Boolean) -> Unit,
+    onHapticEnabledChange: (Boolean) -> Unit,
     onRequestOverlayPermission: () -> Unit,
+    onOpenAutoStart: () -> Unit,
+    onOpenBatteryOpt: () -> Unit,
+    onOpenHyperOSPermEditor: () -> Unit,
     onPickCustomAudio: () -> Unit,
     onPlayChimeOnce: () -> Unit,
     onResetDefaultSound: () -> Unit,
@@ -409,10 +414,136 @@ fun SettingsScreen(
                             fontWeight = FontWeight.Bold
                         )
                     }
+
+                    HorizontalDivider(color = MangaTheme.DimGray.copy(alpha = 0.4f))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "澎湃 X 轴马达同步振感",
+                                color = MangaTheme.PaperWhite,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                            Text(
+                                text = "超速响铃时同步触发双节拍金属电铃清脆震感",
+                                color = MangaTheme.DimGray,
+                                fontSize = 11.sp
+                            )
+                        }
+                        Switch(
+                            checked = state.hapticEnabled,
+                            onCheckedChange = onHapticEnabledChange,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = MangaTheme.InkBlack,
+                                checkedTrackColor = MangaTheme.TruenoRed
+                            )
+                        )
+                    }
                 }
             }
 
-            // 4. Background Tips
+            // 4. Xiaomi HyperOS Exclusive Cockpit
+            MangaPanel(
+                modifier = Modifier.fillMaxWidth(),
+                borderColor = MangaTheme.TruenoRed,
+                fillColor = MangaTheme.PanelDark
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "小米澎湃OS 专属保活中心",
+                            color = MangaTheme.PaperWhite,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                        Text(
+                            text = state.deviceOsLabel.ifBlank { "HyperOS" },
+                            color = MangaTheme.AmberGlow,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+
+                    Text(
+                        text = "已内置澎湃焦点通知协议 (miui.focus.param) 与 4×2 桌面仪表小组件；一键完成下方 3 项设置可彻底防止息屏杀后台：",
+                        color = MangaTheme.DimGray,
+                        fontSize = 11.sp
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .background(MangaTheme.InkBlack)
+                                .border(1.5.dp, MangaTheme.PaperWhite.copy(alpha = 0.7f))
+                                .clickable { onOpenAutoStart() }
+                                .padding(vertical = 9.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "1. 自启动管理",
+                                color = MangaTheme.PaperWhite,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .background(if (isIgnoringBatteryOpt) MangaTheme.InkBlack else MangaTheme.TruenoRed)
+                                .border(1.5.dp, MangaTheme.PaperWhite.copy(alpha = 0.7f))
+                                .clickable { onOpenBatteryOpt() }
+                                .padding(vertical = 9.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (isIgnoringBatteryOpt) "✓ 省电无限制" else "2. 省电无限制",
+                                color = MangaTheme.PaperWhite,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MangaTheme.InkBlack)
+                            .border(1.5.dp, MangaTheme.AmberGlow)
+                            .clickable { onOpenHyperOSPermEditor() }
+                            .padding(vertical = 9.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "3. 澎湃权限页（开启“后台弹出界面”与“锁屏显示”）",
+                            color = MangaTheme.AmberGlow,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                    }
+                }
+            }
+
+            // 5. Background Tips
             MangaPanel(
                 modifier = Modifier.fillMaxWidth(),
                 borderColor = MangaTheme.DimGray,

@@ -340,8 +340,10 @@ private fun HeaderBanner(
         else -> MangaTheme.DimGray
     }
     val statusText = when {
-        state.isDemoMode -> "DEMO 模拟模式"
-        state.isMonitoring -> "GPS 监测中 · 前台服务保活"
+        state.isDemoMode -> "DEMO 模拟 · ${state.deviceOsLabel.ifBlank { "灵动岛已就绪" }}"
+        state.isMonitoring && state.isCarAudioConnected -> "澎湃智联车载 · 后台 GPS 保活中"
+        state.isMonitoring -> "GPS 监测中 · 焦点通知 & 超级岛保活"
+        state.deviceOsLabel.contains("HyperOS", ignoreCase = true) -> "${state.deviceOsLabel} · 点击开始监测"
         else -> "待机中 · 点击下方开始监测"
     }
 

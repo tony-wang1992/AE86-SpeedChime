@@ -31,6 +31,9 @@ data class SpeedUiState(
     val chimeIntervalSeconds: Double = 1.20,
     val chimeVolume: Float = 1.0f,
     val islandEnabled: Boolean = true,
+    val hapticEnabled: Boolean = true,
+    val isCarAudioConnected: Boolean = false,
+    val deviceOsLabel: String = "",
     val customSoundName: String? = null,
     val lastErrorMessage: String? = null
 ) {
@@ -45,6 +48,7 @@ object SpeedMonitorRepository {
     private const val KEY_INTERVAL = "ae86_chime_interval_sec"
     private const val KEY_VOLUME = "ae86_chime_volume"
     private const val KEY_ISLAND_ENABLED = "ae86_island_enabled"
+    private const val KEY_HAPTIC_ENABLED = "ae86_haptic_enabled"
     private const val KEY_CUSTOM_SOUND_NAME = "ae86_custom_sound_name"
     private const val KEY_CUSTOM_SOUND_FILE = "ae86_custom_sound_filename"
 
@@ -72,7 +76,10 @@ object SpeedMonitorRepository {
         val savedInterval = sp.getFloat(KEY_INTERVAL, 1.20f).toDouble()
         val savedVolume = sp.getFloat(KEY_VOLUME, 1.0f)
         val savedIsland = sp.getBoolean(KEY_ISLAND_ENABLED, true)
+        val savedHaptic = sp.getBoolean(KEY_HAPTIC_ENABLED, true)
         val savedCustomName = sp.getString(KEY_CUSTOM_SOUND_NAME, null)
+        val deviceInfo = HyperOSHelper.detectDevice()
+        val carConnected = HyperOSHelper.isCarAudioConnected(ctx)
 
         _uiState.update {
             it.copy(
@@ -80,6 +87,9 @@ object SpeedMonitorRepository {
                 chimeIntervalSeconds = savedInterval,
                 chimeVolume = savedVolume,
                 islandEnabled = savedIsland,
+                hapticEnabled = savedHaptic,
+                isCarAudioConnected = carConnected,
+                deviceOsLabel = deviceInfo.osVersionLabel,
                 customSoundName = savedCustomName
             )
         }
@@ -209,8 +219,22 @@ object SpeedMonitorRepository {
         _uiState.update { it.copy(islandEnabled = enabled) }
     }
 
+    fun setHapticEnabled(enabled: Boolean) {
+        prefs?.edit()?.putBoolean(KEY_HAPTIC_ENABLED, enabled)?.apply()
+        _uiState.update { it.copy(hapticEnabled = enabled) }
+    }
+
+    fun refreshCarAudioState() {
+        val ctx = appContext ?: return
+        val connected = HyperOSHelper.isCarAudioConnected(ctx)
+        _uiState.update { it.copy(isCarAudioConnected = connected) }
+    }
+
     fun playChimeOnce() {
         audioEngine?.playOnce(currentCustomFile())
+        if (_uiState.value.hapticEnabled) {
+            appContext?.let { HyperOSHelper.triggerChimeHaptic(it) }
+        }
         pulseJob?.cancel()
         _uiState.update { it.copy(chimePulse = true) }
         pulseJob = scope.launch {
