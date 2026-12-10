@@ -45,11 +45,12 @@ jobs:
             -dname "CN=AE86SpeedChime, OU=Mobile, O=FujiwaraTofuShop, L=Gunma, C=JP"
 
       - name: Build Signed Release APKs (HyperOS + Universal)
-        run: gradle assembleHyperosRelease assembleUniversalRelease --no-daemon
+        run: gradle assembleCarheadunitRelease assembleHyperosRelease assembleUniversalRelease --no-daemon
 
       - name: Prepare Release APK Artifacts
         run: |
           mkdir -p dist
+          cp app/build/outputs/apk/carheadunit/release/app-carheadunit-release.apk dist/AE86SpeedChime-Car8155-v1.2.0.apk
           cp app/build/outputs/apk/hyperos/release/app-hyperos-release.apk dist/AE86SpeedChime-HyperOS-v1.2.0.apk
           cp app/build/outputs/apk/universal/release/app-universal-release.apk dist/AE86SpeedChime-Android-v1.2.0.apk
           ls -lh dist/
@@ -70,10 +71,10 @@ jobs:
           - **Android 通用版** (\`AE86SpeedChime-Android-v1.2.0.apk\`)：全品牌通用，含 WakeLock 后台保活与全机型灵动岛悬浮胶囊。
           - **iOS 灵动岛 & CarPlay 版** (\`AE86SpeedChime-iOS-v1.2.0.ipa\`)：适配 iPhone X 至 iPhone 18，静音保活通道 + CarPlay 后台响铃 + 原生灵动岛。"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/AE86SpeedChime-HyperOS-v1.2.0.apk dist/AE86SpeedChime-Android-v1.2.0.apk --clobber
+            gh release upload "$TAG" dist/AE86SpeedChime-Car8155-v1.2.0.apk dist/AE86SpeedChime-HyperOS-v1.2.0.apk dist/AE86SpeedChime-Android-v1.2.0.apk --clobber
             gh release edit "$TAG" --title "AE86 极速叮叮 v1.2.0 (小米澎湃OS 专版 + Android + iOS)" --notes "$NOTES"
           else
-            gh release create "$TAG" dist/AE86SpeedChime-HyperOS-v1.2.0.apk dist/AE86SpeedChime-Android-v1.2.0.apk \
+            gh release create "$TAG" dist/AE86SpeedChime-Car8155-v1.2.0.apk dist/AE86SpeedChime-HyperOS-v1.2.0.apk dist/AE86SpeedChime-Android-v1.2.0.apk \
               --title "AE86 极速叮叮 v1.2.0 (小米澎湃OS 专版 + Android + iOS)" \
               --notes "$NOTES"
           fi
