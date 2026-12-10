@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,7 +18,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -48,11 +51,12 @@ import androidx.compose.ui.unit.sp
 import com.fujiwara.ae86speedchime.CarAudioChannel
 import com.fujiwara.ae86speedchime.SpeedUiState
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
  * Wide-screen Landscape Cockpit UI designed for Qualcomm Snapdragon 8155 (QNX + Android 11)
- * automotive head units (e.g. 1920x720 / 1920x1080 / 1280x720).
+ * automotive head units (fits 1920x720, 1280x720, 1920x1080, and ultra-wide displays).
  */
 @Composable
 fun CarLandscapeScreen(
@@ -98,14 +102,14 @@ fun CarLandscapeScreen(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // LEFT COCKPIT: Giant Manga Speedometer + Orbiting Top-Down Drift AE86
+            // LEFT COCKPIT: Adaptive-scale Manga Speedometer + Top-Down Drift AE86
             MangaPanel(
                 modifier = Modifier
-                    .weight(0.48f)
+                    .weight(0.45f)
                     .fillMaxHeight(),
                 borderColor = if (state.isOverspeed) MangaTheme.TruenoRed else MangaTheme.PaperWhite,
                 fillColor = MangaTheme.PanelDark.copy(alpha = 0.93f)
@@ -113,7 +117,7 @@ fun CarLandscapeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -123,41 +127,45 @@ fun CarLandscapeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "INITIAL D // 8155 COCKPIT",
+                            text = "INITIAL D // 8155",
                             color = MangaTheme.DimGray,
-                            fontSize = 11.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.Black,
                             fontFamily = FontFamily.Monospace
                         )
                         Text(
                             text = "${state.audioChannel.busLabel} · ${state.audioChannel.shortLabel}",
                             color = MangaTheme.AmberGlow,
-                            fontSize = 11.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.Black,
                             fontFamily = FontFamily.Monospace
                         )
                     }
 
-                    Box(
-                        modifier = Modifier.weight(1f),
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
                         contentAlignment = Alignment.Center
                     ) {
+                        val scaleW = (maxWidth.value / 316f).coerceIn(0.65f, 1.15f)
+                        val scaleH = (maxHeight.value / 298f).coerceIn(0.65f, 1.15f)
+                        val gaugeScale = min(scaleW, scaleH)
                         AE86SpeedGauge(
                             speedKmh = state.displayedSpeedKmh,
                             thresholdKmh = state.speedThresholdKmh,
                             isOverspeed = state.isOverspeed,
                             chimePulse = state.chimePulse,
-                            modifier = Modifier.scale(1.06f)
+                            modifier = Modifier.scale(gaugeScale)
                         )
                     }
 
-                    // Bottom yellow/red alert bar inside left gauge panel
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(if (state.isOverspeed) MangaTheme.TruenoRed else MangaTheme.AmberGlow)
                             .border(2.dp, MangaTheme.InkBlack)
-                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -165,7 +173,7 @@ fun CarLandscapeScreen(
                                 imageVector = if (state.isOverspeed) Icons.Default.NotificationsActive else Icons.Default.Warning,
                                 contentDescription = null,
                                 tint = if (state.isOverspeed) MangaTheme.PaperWhite else MangaTheme.InkBlack,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
@@ -175,7 +183,7 @@ fun CarLandscapeScreen(
                                     "车机后台就绪 · 超过${state.speedThresholdKmh.roundToInt()}km/h触发提示音"
                                 },
                                 color = if (state.isOverspeed) MangaTheme.PaperWhite else MangaTheme.InkBlack,
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Black,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -185,14 +193,14 @@ fun CarLandscapeScreen(
                 }
             }
 
-            // RIGHT COCKPIT: Header + Telemetry + 8155 Bus Channel & Volume Studio + Giant Controls
+            // RIGHT COCKPIT: Scrollable middle content + Pinned Bottom Controls (never clips on 1920x720!)
             Column(
                 modifier = Modifier
-                    .weight(0.52f)
+                    .weight(0.55f)
                     .fillMaxHeight(),
-                verticalArrangement = Arrangement.SpaceBetween
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // 1. Fujiwara Header
+                // 1. Pinned Top Fujiwara Header
                 MangaPanel(
                     modifier = Modifier.fillMaxWidth(),
                     borderColor = if (state.isOverspeed) MangaTheme.TruenoRed else MangaTheme.PaperWhite,
@@ -201,21 +209,21 @@ fun CarLandscapeScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 9.dp),
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                             Text(
-                                text = "藤原とうふ店（车机横屏版）",
+                                text = "藤原とうふ店（8155 车机版）",
                                 color = MangaTheme.InkBlack,
-                                fontSize = 18.sp,
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.Black
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(
                                     modifier = Modifier
-                                        .size(8.dp)
+                                        .size(7.dp)
                                         .background(
                                             when {
                                                 state.isDemoMode -> MangaTheme.AmberGlow
@@ -225,15 +233,15 @@ fun CarLandscapeScreen(
                                             CircleShape
                                         )
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(5.dp))
                                 Text(
                                     text = when {
-                                        state.isDemoMode -> "DEMO 模拟 · 可切 CarPlay 测试后台响铃"
+                                        state.isDemoMode -> "DEMO 模拟已开启 · 可切 CarPlay 测试后台响铃"
                                         state.isMonitoring -> "8155 后台 GPS 保活中 · CarPlay 混音就绪"
                                         else -> "骁龙 8155 QNX · Android 11 车机已就绪"
                                     },
                                     color = MangaTheme.InkBlack.copy(alpha = 0.8f),
-                                    fontSize = 11.sp,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontFamily = FontFamily.Monospace
                                 )
@@ -244,20 +252,20 @@ fun CarLandscapeScreen(
                             modifier = Modifier
                                 .background(MangaTheme.InkBlack)
                                 .clickable { onOpenSettings() }
-                                .padding(horizontal = 14.dp, vertical = 9.dp)
+                                .padding(horizontal = 12.dp, vertical = 7.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     imageVector = Icons.Default.Settings,
                                     contentDescription = "设置",
                                     tint = MangaTheme.PaperWhite,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(15.dp)
                                 )
-                                Spacer(modifier = Modifier.width(5.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = "调校设置",
                                     color = MangaTheme.PaperWhite,
-                                    fontSize = 13.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Black
                                 )
                             }
@@ -265,184 +273,250 @@ fun CarLandscapeScreen(
                     }
                 }
 
-                // 2. Telemetry Row
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                // 2. Scrollable Middle Area (Demo Slider appears FIRST when active!)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    CarTelemetryCell(
-                        title = "预警阈值",
-                        value = state.speedThresholdKmh.roundToInt().toString(),
-                        unit = "KM/H",
-                        accent = MangaTheme.TruenoRed,
-                        modifier = Modifier.weight(1f)
-                    )
-                    CarTelemetryCell(
-                        title = "本次极速",
-                        value = state.maxSpeedKmh.roundToInt().toString(),
-                        unit = "KM/H",
-                        accent = MangaTheme.AmberGlow,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable { onResetMaxSpeed() }
-                    )
-                    CarTelemetryCell(
-                        title = "GPS 精度",
-                        value = if (state.gpsAccuracy >= 0f) "±${state.gpsAccuracy.roundToInt()}" else "--",
-                        unit = "M",
-                        accent = MangaTheme.PaperWhite,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                // 3. 8155 Hardware Audio Bus & Dual-Layer Volume Panel (CarPlay-safe!)
-                MangaPanel(
-                    modifier = Modifier.fillMaxWidth(),
-                    borderColor = MangaTheme.AmberGlow,
-                    fillColor = MangaTheme.PanelDark
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
-                        verticalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        Row(
+                    // Prominent Demo Speed Slider + Quick Jump Buttons right at the top when Demo Mode is ON!
+                    if (state.isDemoMode) {
+                        MangaPanel(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            borderColor = MangaTheme.TruenoRed,
+                            fillColor = Color(0xFF231618)
                         ) {
-                            Text(
-                                text = "8155 独立声道输出（连接 CarPlay 推荐导航/警示声道）",
-                                color = MangaTheme.AmberGlow,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Black
-                            )
-                            Text(
-                                text = if (state.duckBackgroundAudio) "混音: 压低音乐" else "混音: 直接叠加",
-                                color = MangaTheme.PaperWhite,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
+                            Column(
                                 modifier = Modifier
-                                    .background(MangaTheme.InkBlack)
-                                    .border(1.dp, MangaTheme.PaperWhite.copy(alpha = 0.5f))
-                                    .clickable { onToggleDuckAudio(!state.duckBackgroundAudio) }
-                                    .padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
-                        }
-
-                        // 4 Hardware Bus Buttons from GAC T60Y car_audio_configuration.xml
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            CarAudioChannel.entries.forEach { ch ->
-                                val selected = state.audioChannel == ch
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .background(if (selected) MangaTheme.PaperWhite else MangaTheme.InkBlack)
-                                        .border(
-                                            1.5.dp,
-                                            if (selected) MangaTheme.AmberGlow else MangaTheme.PaperWhite.copy(alpha = 0.45f)
-                                        )
-                                        .clickable { onSelectChannel(ch) }
-                                        .padding(vertical = 7.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(
-                                            text = ch.shortLabel,
-                                            color = if (selected) MangaTheme.InkBlack else MangaTheme.PaperWhite,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Black
-                                        )
-                                        Text(
-                                            text = ch.busLabel,
-                                            color = if (selected) MangaTheme.TruenoRed else MangaTheme.DimGray,
-                                            fontSize = 9.sp,
-                                            fontFamily = FontFamily.Monospace,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        // Dual Volume Row: App Gain (10%..200%) + Direct Hardware Stream Vol (- / +)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "独立增益音量",
-                                        color = MangaTheme.PaperWhite,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = "${(state.chimeVolume * 100f).roundToInt()}%",
+                                        text = "模拟测速滑块：${state.demoSpeedKmh.roundToInt()} km/h",
                                         color = MangaTheme.AmberGlow,
-                                        fontSize = 11.sp,
-                                        fontFamily = FontFamily.Monospace,
-                                        fontWeight = FontWeight.Black
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Black,
+                                        fontFamily = FontFamily.Monospace
                                     )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        listOf(0, 80, 130, 160).forEach { preset ->
+                                            val isHot = preset >= state.speedThresholdKmh.roundToInt()
+                                            Box(
+                                                modifier = Modifier
+                                                    .background(if (isHot) MangaTheme.TruenoRed else MangaTheme.InkBlack)
+                                                    .border(1.dp, MangaTheme.PaperWhite.copy(alpha = 0.7f))
+                                                    .clickable { onDemoSpeedChange(preset.toDouble()) }
+                                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                                            ) {
+                                                Text(
+                                                    text = "$preset",
+                                                    color = MangaTheme.PaperWhite,
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Black,
+                                                    fontFamily = FontFamily.Monospace
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                                 Slider(
-                                    value = state.chimeVolume,
-                                    onValueChange = { onVolumeChange(it) },
-                                    valueRange = 0.10f..2.00f,
+                                    value = state.demoSpeedKmh.toFloat(),
+                                    onValueChange = { onDemoSpeedChange(it.toDouble()) },
+                                    valueRange = 0f..180f,
                                     colors = SliderDefaults.colors(
-                                        thumbColor = MangaTheme.AmberGlow,
-                                        activeTrackColor = MangaTheme.AmberGlow,
-                                        inactiveTrackColor = MangaTheme.DimGray.copy(alpha = 0.4f)
+                                        thumbColor = MangaTheme.TruenoRed,
+                                        activeTrackColor = MangaTheme.TruenoRed,
+                                        inactiveTrackColor = MangaTheme.DimGray.copy(alpha = 0.5f)
                                     )
                                 )
                             }
+                        }
+                    }
 
-                            // Hardware stream volume +/- buttons (works independently of CarPlay knob!)
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    // Telemetry Row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CarTelemetryCell(
+                            title = "预警阈值",
+                            value = state.speedThresholdKmh.roundToInt().toString(),
+                            unit = "KM/H",
+                            accent = MangaTheme.TruenoRed,
+                            modifier = Modifier.weight(1f)
+                        )
+                        CarTelemetryCell(
+                            title = "本次极速",
+                            value = state.maxSpeedKmh.roundToInt().toString(),
+                            unit = "KM/H",
+                            accent = MangaTheme.AmberGlow,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { onResetMaxSpeed() }
+                        )
+                        CarTelemetryCell(
+                            title = "GPS 精度",
+                            value = if (state.gpsAccuracy >= 0f) "±${state.gpsAccuracy.roundToInt()}" else "--",
+                            unit = "M",
+                            accent = MangaTheme.PaperWhite,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    // 8155 Hardware Audio Bus & Dual-Layer Volume Panel
+                    MangaPanel(
+                        modifier = Modifier.fillMaxWidth(),
+                        borderColor = MangaTheme.AmberGlow,
+                        fillColor = MangaTheme.PanelDark
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Text(
-                                    text = "声道系统音量 ${state.streamVolumePercent}%",
-                                    color = MangaTheme.DimGray,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold
+                                    text = "8155 独立声道（CarPlay 推荐导航/警示声道）",
+                                    color = MangaTheme.AmberGlow,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Black
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = if (state.duckBackgroundAudio) "混音: 压低音乐" else "混音: 直接叠加",
+                                    color = MangaTheme.PaperWhite,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier
+                                        .background(MangaTheme.InkBlack)
+                                        .border(1.dp, MangaTheme.PaperWhite.copy(alpha = 0.5f))
+                                        .clickable { onToggleDuckAudio(!state.duckBackgroundAudio) }
+                                        .padding(horizontal = 7.dp, vertical = 3.dp)
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                CarAudioChannel.entries.forEach { ch ->
+                                    val selected = state.audioChannel == ch
                                     Box(
                                         modifier = Modifier
-                                            .background(MangaTheme.InkBlack)
-                                            .border(1.5.dp, MangaTheme.PaperWhite)
-                                            .clickable { onAdjustStreamVolume(AudioManager.ADJUST_LOWER) }
-                                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                                            .weight(1f)
+                                            .background(if (selected) MangaTheme.PaperWhite else MangaTheme.InkBlack)
+                                            .border(
+                                                1.5.dp,
+                                                if (selected) MangaTheme.AmberGlow else MangaTheme.PaperWhite.copy(alpha = 0.45f)
+                                            )
+                                            .clickable { onSelectChannel(ch) }
+                                            .padding(vertical = 6.dp),
+                                        contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Remove,
-                                            contentDescription = "减小声道音量",
-                                            tint = MangaTheme.PaperWhite,
-                                            modifier = Modifier.size(16.dp)
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text(
+                                                text = ch.shortLabel,
+                                                color = if (selected) MangaTheme.InkBlack else MangaTheme.PaperWhite,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Black
+                                            )
+                                            Text(
+                                                text = ch.busLabel,
+                                                color = if (selected) MangaTheme.TruenoRed else MangaTheme.DimGray,
+                                                fontSize = 9.sp,
+                                                fontFamily = FontFamily.Monospace,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = "独立增益音量",
+                                            color = MangaTheme.PaperWhite,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "${(state.chimeVolume * 100f).roundToInt()}%",
+                                            color = MangaTheme.AmberGlow,
+                                            fontSize = 11.sp,
+                                            fontFamily = FontFamily.Monospace,
+                                            fontWeight = FontWeight.Black
                                         )
                                     }
-                                    Box(
-                                        modifier = Modifier
-                                            .background(MangaTheme.InkBlack)
-                                            .border(1.5.dp, MangaTheme.PaperWhite)
-                                            .clickable { onAdjustStreamVolume(AudioManager.ADJUST_RAISE) }
-                                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Add,
-                                            contentDescription = "增大声道音量",
-                                            tint = MangaTheme.PaperWhite,
-                                            modifier = Modifier.size(16.dp)
+                                    Slider(
+                                        value = state.chimeVolume,
+                                        onValueChange = { onVolumeChange(it) },
+                                        valueRange = 0.10f..2.00f,
+                                        colors = SliderDefaults.colors(
+                                            thumbColor = MangaTheme.AmberGlow,
+                                            activeTrackColor = MangaTheme.AmberGlow,
+                                            inactiveTrackColor = MangaTheme.DimGray.copy(alpha = 0.4f)
                                         )
+                                    )
+                                }
+
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        text = "声道音量 ${state.streamVolumePercent}%",
+                                        color = MangaTheme.DimGray,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(modifier = Modifier.height(3.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Box(
+                                            modifier = Modifier
+                                                .background(MangaTheme.InkBlack)
+                                                .border(1.5.dp, MangaTheme.PaperWhite)
+                                                .clickable { onAdjustStreamVolume(AudioManager.ADJUST_LOWER) }
+                                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Remove,
+                                                contentDescription = "减小声道音量",
+                                                tint = MangaTheme.PaperWhite,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .background(MangaTheme.InkBlack)
+                                                .border(1.5.dp, MangaTheme.PaperWhite)
+                                                .clickable { onAdjustStreamVolume(AudioManager.ADJUST_RAISE) }
+                                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Add,
+                                                contentDescription = "增大声道音量",
+                                                tint = MangaTheme.PaperWhite,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -450,50 +524,15 @@ fun CarLandscapeScreen(
                     }
                 }
 
-                // 4. Optional Inline Demo Slider
-                if (state.isDemoMode) {
-                    MangaPanel(
-                        modifier = Modifier.fillMaxWidth(),
-                        borderColor = MangaTheme.TruenoRed,
-                        fillColor = MangaTheme.PanelDark
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Text(
-                                text = "模拟车速 ${state.demoSpeedKmh.roundToInt()}",
-                                color = MangaTheme.AmberGlow,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Black,
-                                fontFamily = FontFamily.Monospace
-                            )
-                            Slider(
-                                value = state.demoSpeedKmh.toFloat(),
-                                onValueChange = { onDemoSpeedChange(it.toDouble()) },
-                                valueRange = 0f..180f,
-                                modifier = Modifier.weight(1f),
-                                colors = SliderDefaults.colors(
-                                    thumbColor = MangaTheme.TruenoRed,
-                                    activeTrackColor = MangaTheme.TruenoRed
-                                )
-                            )
-                        }
-                    }
-                }
-
-                // 5. Giant Bottom Action Bar
+                // 3. Pinned Giant Bottom Action Bar
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .weight(1.7f)
-                            .height(52.dp)
+                            .weight(1.6f)
+                            .height(48.dp)
                             .background(if (state.isMonitoring) MangaTheme.TruenoRed else MangaTheme.PaperWhite)
                             .border(2.5.dp, MangaTheme.PaperWhite)
                             .clickable { onToggleMonitoring() },
@@ -513,13 +552,13 @@ fun CarLandscapeScreen(
                                 imageVector = if (state.isMonitoring) Icons.Default.Stop else Icons.Default.AutoAwesome,
                                 contentDescription = null,
                                 tint = if (state.isMonitoring) MangaTheme.PaperWhite else MangaTheme.InkBlack,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = if (state.isMonitoring) "停止监测" else "开始监测车速",
                                 color = if (state.isMonitoring) MangaTheme.PaperWhite else MangaTheme.InkBlack,
-                                fontSize = 16.sp,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.Black,
                                 fontStyle = FontStyle.Italic
                             )
@@ -528,8 +567,8 @@ fun CarLandscapeScreen(
 
                     Box(
                         modifier = Modifier
-                            .weight(0.8f)
-                            .height(52.dp)
+                            .weight(0.75f)
+                            .height(48.dp)
                             .background(MangaTheme.PanelDark)
                             .border(2.dp, MangaTheme.PaperWhite.copy(alpha = 0.8f))
                             .clickable { onPlayChimeOnce() },
@@ -540,7 +579,7 @@ fun CarLandscapeScreen(
                                 imageVector = Icons.Default.VolumeUp,
                                 contentDescription = null,
                                 tint = MangaTheme.PaperWhite,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
@@ -554,8 +593,8 @@ fun CarLandscapeScreen(
 
                     Box(
                         modifier = Modifier
-                            .weight(0.85f)
-                            .height(52.dp)
+                            .weight(0.95f)
+                            .height(48.dp)
                             .background(if (state.isDemoMode) MangaTheme.AmberGlow else MangaTheme.PanelDark)
                             .border(2.dp, MangaTheme.AmberGlow)
                             .clickable { onToggleDemoMode() },
@@ -566,11 +605,11 @@ fun CarLandscapeScreen(
                                 imageVector = if (state.isDemoMode) Icons.Default.Speed else Icons.Default.Tune,
                                 contentDescription = null,
                                 tint = if (state.isDemoMode) MangaTheme.InkBlack else MangaTheme.AmberGlow,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = if (state.isDemoMode) "关模拟" else "模拟测速",
+                                text = if (state.isDemoMode) "关闭模拟" else "模拟测速",
                                 color = if (state.isDemoMode) MangaTheme.InkBlack else MangaTheme.AmberGlow,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Black
@@ -599,7 +638,7 @@ private fun CarTelemetryCell(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 7.dp),
+                .padding(vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
@@ -612,7 +651,7 @@ private fun CarTelemetryCell(
                 Text(
                     text = value,
                     color = accent,
-                    fontSize = 20.sp,
+                    fontSize = 19.sp,
                     fontWeight = FontWeight.Black,
                     fontStyle = FontStyle.Italic
                 )
