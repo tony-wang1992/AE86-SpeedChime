@@ -3,6 +3,7 @@ package com.fujiwara.ae86speedchime
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -16,8 +17,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fujiwara.ae86speedchime.ui.CarLandscapeScreen
 import com.fujiwara.ae86speedchime.ui.MainScreen
 import com.fujiwara.ae86speedchime.ui.SettingsScreen
 
@@ -63,6 +66,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
             if (showSettings) {
                 SettingsScreen(
                     state = uiState,
@@ -86,6 +91,20 @@ class MainActivity : ComponentActivity() {
                     onPlayChimeOnce = { SpeedMonitorRepository.playChimeOnce() },
                     onResetDefaultSound = { SpeedMonitorRepository.resetToDefaultSound() },
                     onDismiss = { showSettings = false }
+                )
+            } else if (BuildConfig.IS_CAR_HEADUNIT || isLandscape) {
+                CarLandscapeScreen(
+                    state = uiState,
+                    onToggleMonitoring = { handleToggleMonitoring(uiState.isMonitoring) },
+                    onPlayChimeOnce = { SpeedMonitorRepository.playChimeOnce() },
+                    onToggleDemoMode = { SpeedMonitorRepository.toggleDemoMode() },
+                    onDemoSpeedChange = { SpeedMonitorRepository.setDemoSpeed(it) },
+                    onResetMaxSpeed = { SpeedMonitorRepository.resetMaxSpeed() },
+                    onSelectChannel = { SpeedMonitorRepository.setAudioChannel(it) },
+                    onVolumeChange = { SpeedMonitorRepository.setChimeVolume(it) },
+                    onAdjustStreamVolume = { SpeedMonitorRepository.adjustSystemChannelVolume(it) },
+                    onToggleDuckAudio = { SpeedMonitorRepository.setDuckBackgroundAudio(it) },
+                    onOpenSettings = { showSettings = true }
                 )
             } else {
                 MainScreen(

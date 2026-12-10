@@ -30,6 +30,9 @@ data class SpeedUiState(
     val speedThresholdKmh: Double = 120.0,
     val chimeIntervalSeconds: Double = 1.20,
     val chimeVolume: Float = 1.0f,
+    val audioChannel: CarAudioChannel = CarAudioChannel.MEDIA,
+    val duckBackgroundAudio: Boolean = false,
+    val streamVolumePercent: Int = 80,
     val islandEnabled: Boolean = true,
     val hapticEnabled: Boolean = true,
     val isCarAudioConnected: Boolean = false,
@@ -47,6 +50,8 @@ object SpeedMonitorRepository {
     private const val KEY_THRESHOLD = "ae86_speed_threshold_kmh"
     private const val KEY_INTERVAL = "ae86_chime_interval_sec"
     private const val KEY_VOLUME = "ae86_chime_volume"
+    private const val KEY_AUDIO_CHANNEL = "ae86_audio_channel"
+    private const val KEY_DUCK_BG = "ae86_duck_bg_audio"
     private const val KEY_ISLAND_ENABLED = "ae86_island_enabled"
     private const val KEY_HAPTIC_ENABLED = "ae86_haptic_enabled"
     private const val KEY_CUSTOM_SOUND_NAME = "ae86_custom_sound_name"
@@ -74,28 +79,35 @@ object SpeedMonitorRepository {
 
         val savedThreshold = sp.getFloat(KEY_THRESHOLD, 120f).toDouble()
         val savedInterval = sp.getFloat(KEY_INTERVAL, 1.20f).toDouble()
-        val savedVolume = sp.getFloat(KEY_VOLUME, 1.0f)
-        val savedIsland = sp.getBoolean(KEY_ISLAND_ENABLED, true)
-        val savedHaptic = sp.getBoolean(KEY_HAPTIC_ENABLED, true)
+        val savedVolume = sp.getFloat(KEY_VOLUME, if (BuildConfig.IS_CAR_HEADUNIT) 1.35f else 1.0f)
+        val defaultChannel = if (BuildConfig.IS_CAR_HEADUNIT) CarAudioChannel.NAV_GUIDANCE else CarAudioChannel.MEDIA
+        val savedChannel = CarAudioChannel.fromId(sp.getString(KEY_AUDIO_CHANNEL, defaultChannel.id))
+        val savedDuck = sp.getBoolean(KEY_DUCK_BG, false)
+        val savedIsland = sp.getBoolean(KEY_ISLAND_ENABLED, !BuildConfig.IS_CAR_HEADUNIT)
+        val savedHaptic = sp.getBoolean(KEY_HAPTIC_ENABLED, !BuildConfig.IS_CAR_HEADUNIT)
         val savedCustomName = sp.getString(KEY_CUSTOM_SOUND_NAME, null)
         val deviceInfo = HyperOSHelper.detectDevice()
         val carConnected = HyperOSHelper.isCarAudioConnected(ctx)
+
+        val engine = ChimeAudioEngine(ctx)
+        engine.load(currentCustomFile(), savedVolume, savedChannel, savedDuck)
+        audioEngine = engine
+        val streamPct = engine.getChannelStreamVolumePercent(savedChannel)
 
         _uiState.update {
             it.copy(
                 speedThresholdKmh = savedThreshold,
                 chimeIntervalSeconds = savedInterval,
                 chimeVolume = savedVolume,
+                audioChannel = savedChannel,
+                duckBackgroundAudio = savedDuck,
+                streamVolumePercent = streamPct,
                 islandEnabled = savedIsland,
                 hapticEnabled = savedHaptic,
                 isCarAudioConnected = carConnected,
-                deviceOsLabel = deviceInfo.osVersionLabel,
+                deviceOsLabel = if (BuildConfig.IS_CAR_HEADUNIT) "8155 QNX · Android 11 车机" else deviceInfo.osVersionLabel,
                 customSoundName = savedCustomName
             )
-        }
-
-        audioEngine = ChimeAudioEngine(ctx).also { engine ->
-            engine.load(currentCustomFile(), savedVolume)
         }
     }
 
@@ -208,10 +220,32 @@ object SpeedMonitorRepository {
     }
 
     fun setChimeVolume(volume: Float) {
-        val clamped = volume.coerceIn(0.10f, 1.0f)
+        val clamped = volume.coerceIn(0.10f, 2.00f)
         prefs?.edit()?.putFloat(KEY_VOLUME, clamped)?.apply()
         _uiState.update { it.copy(chimeVolume = clamped) }
         audioEngine?.setVolume(clamped)
+    }
+
+    fun setAudioChannel(channel: CarAudioChannel) {
+        prefs?.edit()?.putString(KEY_AUDIO_CHANNEL, channel.id)?.apply()
+        val st = _uiState.value
+        audioEngine?.load(currentCustomFile(), st.chimeVolume, channel, st.duckBackgroundAudio)
+        val pct = audioEngine?.getChannelStreamVolumePercent(channel) ?: st.streamVolumePercent
+        _uiState.update { it.copy(audioChannel = channel, streamVolumePercent = pct) }
+        playChimeOnce()
+    }
+
+    fun setDuckBackgroundAudio(duck: Boolean) {
+        prefs?.edit()?.putBoolean(KEY_DUCK_BG, duck)?.apply()
+        audioEngine?.setDuckBackground(duck)
+        _uiState.update { it.copy(duckBackgroundAudio = duck) }
+    }
+
+    fun adjustSystemChannelVolume(direction: Int) {
+        val ch = _uiState.value.audioChannel
+        val pct = audioEngine?.adjustChannelStreamVolume(ch, direction) ?: return
+        _uiState.update { it.copy(streamVolumePercent = pct) }
+        playChimeOnce()
     }
 
     fun setIslandEnabled(enabled: Boolean) {

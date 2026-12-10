@@ -304,7 +304,7 @@ fun SettingsScreen(
                         Slider(
                             value = state.chimeVolume,
                             onValueChange = { onVolumeChange(it) },
-                            valueRange = 0.10f..1.0f,
+                            valueRange = 0.10f..2.00f,
                             colors = SliderDefaults.colors(
                                 thumbColor = MangaTheme.AmberGlow,
                                 activeTrackColor = MangaTheme.AmberGlow,

@@ -7,6 +7,9 @@
     <a href="https://tony-wang1992.github.io/AE86-SpeedChime/">
       <img src="https://img.shields.io/badge/在线交互演示（带声音）-立即体验-e61f2b?style=for-the-badge" alt="在线演示" />
     </a>
+    <a href="https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.2.0/AE86SpeedChime-Car8155-v1.2.0.apk">
+      <img src="https://img.shields.io/badge/8155_车机横屏版-v1.2.0-22c55e?style=for-the-badge&logo=androidauto&logoColor=fff" alt="下载 8155 车机横屏版" />
+    </a>
     <a href="https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.2.0/AE86SpeedChime-HyperOS-v1.2.0.apk">
       <img src="https://img.shields.io/badge/小米澎湃OS_专版-v1.2.0-ff6900?style=for-the-badge&logo=xiaomi&logoColor=fff" alt="下载小米澎湃OS专版" />
     </a>
@@ -42,6 +45,7 @@
 
 | 平台 | 成品文件 | 系统要求 | 专属特性与安装方式 |
 | :--- | :--- | :--- | :--- |
+| **车机横屏版 (8155)** | [`AE86SpeedChime-Car8155-v1.2.0.apk`](https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.2.0/AE86SpeedChime-Car8155-v1.2.0.apk) | Android 11 (API 30) / 骁龙 8155 QNX | **横屏仪表座舱 UI** + **4 路 8155 硬件声道切换 (`BUS02_NAV` / `BUS01_ALARM` / `BUS01_SYS` / `BUS00_MEDIA`)** + **10%–200% 独立数字增益**，连接 CarPlay 时后台照常响铃 |
 | **小米澎湃OS 专版** | [`AE86SpeedChime-HyperOS-v1.2.0.apk`](https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.2.0/AE86SpeedChime-HyperOS-v1.2.0.apk) | HyperOS 1/2/3 / MIUI | **焦点通知/超级岛协议 (`miui.focus.param`)** + 息屏 AOD + **X 轴马达同步振感** + **4×2 桌面小组件** + 一键直达澎湃自启动/神隐模式保活中心 |
 | **Android 通用版** | [`AE86SpeedChime-Android-v1.2.0.apk`](https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.2.0/AE86SpeedChime-Android-v1.2.0.apk) | Android 8.0+ | 已签名直装；含 WakeLock 后台保活 + **全机型灵动岛悬浮胶囊（上岛）** |
 | **iOS 版** | [`AE86SpeedChime-iOS-v1.2.0.ipa`](https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.2.0/AE86SpeedChime-iOS-v1.2.0.ipa) | iOS 16.0+ (iPhone X–18) | 静音保活音频通道 + **CarPlay 后台响铃** + **原生灵动岛 / 锁屏实时活动**，支持自签侧载安装 |

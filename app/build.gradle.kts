@@ -38,12 +38,21 @@ android {
     productFlavors {
         create("universal") {
             dimension = "edition"
+            buildConfigField("boolean", "IS_CAR_HEADUNIT", "false")
             resValue("string", "app_name", "AE86极速提示音")
         }
         create("hyperos") {
             dimension = "edition"
             applicationIdSuffix = ".hyperos"
+            buildConfigField("boolean", "IS_CAR_HEADUNIT", "false")
             resValue("string", "app_name", "AE86极速提示音·澎湃")
+        }
+        create("carheadunit") {
+            dimension = "edition"
+            applicationIdSuffix = ".car"
+            targetSdk = 30
+            buildConfigField("boolean", "IS_CAR_HEADUNIT", "true")
+            resValue("string", "app_name", "AE86极速提示音·车机")
         }
     }
 
@@ -71,6 +80,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
