@@ -231,23 +231,37 @@ struct AE86SpeedGaugeView: View {
                     let dialRadius = min(size.width, size.height) * 0.365
                     let rimOuterRadius = dialRadius + 14
 
-                    // 1. Dynamic white drift smoke trailing behind the AE86 along the outer rim
-                    let smokeDensity = max(0.28, min(1.0, speedKmh / 120.0 + 0.28))
-                    let puffCount = 11
+                    // 1. Drift tire skid marks + dynamic white smoke trailing behind the kicked-out rear tires
+                    let smokeDensity = max(0.32, min(1.0, speedKmh / 120.0 + 0.32))
+                    var skidArc = Path()
+                    skidArc.addArc(
+                        center: center,
+                        radius: rimOuterRadius + 6,
+                        startAngle: .degrees(speedAngle - (28.0 + smokeDensity * 26.0)),
+                        endAngle: .degrees(speedAngle - 6.0),
+                        clockwise: false
+                    )
+                    context.stroke(
+                        skidArc,
+                        with: .color(Color.black.opacity(0.45 * smokeDensity)),
+                        style: StrokeStyle(lineWidth: 5, lineCap: .round, dash: [6, 4])
+                    )
+
+                    let puffCount = 12
                     for i in 0..<puffCount {
-                        let phase = (t * (1.25 + smokeDensity * 1.4) + Double(i) / Double(puffCount))
+                        let phase = (t * (1.25 + smokeDensity * 1.45) + Double(i) / Double(puffCount))
                             .truncatingRemainder(dividingBy: 1.0)
-                        // Trail counter-clockwise behind the car along the outer rim
-                        let trailDeg = speedAngle - 11.0 - phase * (38.0 + smokeDensity * 36.0)
+                        // Trail counter-clockwise from kicked-out tail along the outer rim
+                        let trailDeg = speedAngle - 10.0 - phase * (42.0 + smokeDensity * 38.0)
                         let trailRad = trailDeg * .pi / 180.0
-                        let wobble = sin(t * 4.0 + Double(i) * 1.7) * (3.0 + phase * 6.0)
-                        let smokeR = rimOuterRadius + 6.0 + phase * 14.0 + wobble
+                        let wobble = sin(t * 4.5 + Double(i) * 1.7) * (3.5 + phase * 6.5)
+                        let smokeR = rimOuterRadius + 10.0 + phase * 16.0 + wobble
                         let puffCenter = CGPoint(
                             x: center.x + CGFloat(cos(trailRad) * smokeR),
                             y: center.y + CGFloat(sin(trailRad) * smokeR)
                         )
-                        let puffRadius = CGFloat(6.5 + phase * (13.0 * smokeDensity))
-                        let alpha = (1.0 - phase) * (0.48 + smokeDensity * 0.40)
+                        let puffRadius = CGFloat(7.0 + phase * (14.0 * smokeDensity))
+                        let alpha = (1.0 - phase) * (0.52 + smokeDensity * 0.40)
 
                         let puffRect = CGRect(
                             x: puffCenter.x - puffRadius,
@@ -373,17 +387,19 @@ struct AE86SpeedGaugeView: View {
                     context.stroke(needle, with: .color(.black), lineWidth: 1.5)
                 }
 
-                // 7. Orbiting AE86 car tangent on the outer bezel at exact needle angle
+                // 7. Orbiting AE86 car in dramatic Initial D drift posture (nose tucked in, tail kicked out)
                 GeometryReader { geo in
                     let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2 + 8)
                     let dialRadius = min(geo.size.width, geo.size.height) * 0.365
-                    let carOrbitR = dialRadius + 24
+                    let carOrbitR = dialRadius + 25
                     let carPos = CGPoint(
                         x: center.x + CGFloat(cos(speedRad) * carOrbitR),
                         y: center.y + CGFloat(sin(speedRad) * carOrbitR)
                     )
+                    let driftIntensity = min(1.0, max(0.0, speedKmh / 140.0))
+                    let driftSlipAngle = 22.0 + driftIntensity * 12.0 + sin(t * 14.0) * (isOverspeed ? 2.2 : 0.8)
                     AE86RimCarView(isOverspeed: isOverspeed)
-                        .rotationEffect(.degrees(speedAngle + 90))
+                        .rotationEffect(.degrees(speedAngle + 90 + driftSlipAngle))
                         .position(carPos)
                 }
 

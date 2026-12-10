@@ -336,10 +336,10 @@ fun SettingsScreen(
                         Slider(
                             value = state.chimeIntervalSeconds.toFloat(),
                             onValueChange = {
-                                val snapped = ((it * 20f).roundToInt() / 20.0)
+                                val snapped = ((it * 10f).roundToInt() / 10.0)
                                 onIntervalChange(snapped)
                             },
-                            valueRange = 0.40f..2.00f,
+                            valueRange = 0.40f..10.00f,
                             colors = SliderDefaults.colors(
                                 thumbColor = MangaTheme.AmberGlow,
                                 activeTrackColor = MangaTheme.AmberGlow,

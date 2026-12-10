@@ -143,7 +143,7 @@ struct SettingsView: View {
                                             .font(.system(size: 13, weight: .bold, design: .monospaced))
                                             .foregroundColor(MangaTheme.amberGlow)
                                     }
-                                    Slider(value: $speedManager.chimeIntervalSeconds, in: 0.4...2.0, step: 0.05)
+                                    Slider(value: $speedManager.chimeIntervalSeconds, in: 0.4...10.0, step: 0.1)
                                         .tint(MangaTheme.amberGlow)
                                 }
                             }

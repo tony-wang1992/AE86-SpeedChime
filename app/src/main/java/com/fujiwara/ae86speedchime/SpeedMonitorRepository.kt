@@ -199,7 +199,7 @@ object SpeedMonitorRepository {
     }
 
     fun setChimeInterval(intervalSec: Double) {
-        val clamped = intervalSec.coerceIn(0.40, 2.00)
+        val clamped = intervalSec.coerceIn(0.40, 10.00)
         prefs?.edit()?.putFloat(KEY_INTERVAL, clamped.toFloat())?.apply()
         _uiState.update { it.copy(chimeIntervalSeconds = clamped) }
         if (_uiState.value.isOverspeed) {

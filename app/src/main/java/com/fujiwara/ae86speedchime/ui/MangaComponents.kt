@@ -172,21 +172,33 @@ fun AE86SpeedGauge(
             val dialRadius = min(size.width, size.height) * 0.365f
             val rimOuterRadius = dialRadius + 13.dp.toPx()
 
-            // 1. Dynamic white drift smoke trailing behind the AE86 on outer rim
-            val smokeDensity = max(0.28f, min(1.0f, (speedKmh / 120.0).toFloat() + 0.28f))
-            val puffCount = 11
+            // 1. Drift tire skid marks + dynamic white drift smoke trailing behind the kicked-out tail
+            val smokeDensity = max(0.32f, min(1.0f, (speedKmh / 120.0).toFloat() + 0.32f))
+            val skidR = rimOuterRadius + 5.dp.toPx()
+            val skidSweep = 28f + smokeDensity * 26f
+            drawArc(
+                color = Color.Black.copy(alpha = 0.45f * smokeDensity),
+                startAngle = speedAngle - 6f - skidSweep,
+                sweepAngle = skidSweep,
+                useCenter = false,
+                topLeft = Offset(center.x - skidR, center.y - skidR),
+                size = Size(skidR * 2f, skidR * 2f),
+                style = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round)
+            )
+
+            val puffCount = 12
             for (i in 0 until puffCount) {
                 val p = (animPhase + i.toFloat() / puffCount.toFloat()) % 1f
-                val trailDeg = speedAngle - 11f - p * (38f + smokeDensity * 36f)
+                val trailDeg = speedAngle - 10f - p * (42f + smokeDensity * 38f)
                 val trailRad = trailDeg * PI / 180.0
-                val wobble = sin((animPhase * 2.0 * PI) + i * 1.7).toFloat() * (3f + p * 5f) * density
-                val smokeR = rimOuterRadius + (6f + p * 13f) * density + wobble
+                val wobble = sin((animPhase * 2.0 * PI) + i * 1.7).toFloat() * (3.5f + p * 6f) * density
+                val smokeR = rimOuterRadius + (10f + p * 15f) * density + wobble
                 val puffCenter = Offset(
                     x = center.x + (cos(trailRad) * smokeR).toFloat(),
                     y = center.y + (sin(trailRad) * smokeR).toFloat()
                 )
-                val puffRadius = (6.5f + p * (12.5f * smokeDensity)) * density
-                val alpha = ((1f - p) * (0.48f + smokeDensity * 0.40f)).coerceIn(0f, 0.92f)
+                val puffRadius = (7.0f + p * (13.5f * smokeDensity)) * density
+                val alpha = ((1f - p) * (0.52f + smokeDensity * 0.40f)).coerceIn(0f, 0.94f)
 
                 drawCircle(
                     color = MangaTheme.PaperWhite.copy(alpha = alpha),
@@ -326,15 +338,18 @@ fun AE86SpeedGauge(
             )
             drawPath(path = needlePath, color = Color.Black, style = Stroke(width = 1.4.dp.toPx()))
 
-            // 7. Orbiting AE86 Trueno car tangent along the outer rim
-            val carOrbitR = dialRadius + 22.dp.toPx()
+            // 7. Orbiting AE86 Trueno car in Initial D drift posture (nose tucked in, tail kicked out)
+            val carOrbitR = dialRadius + 24.dp.toPx()
             val carCenter = Offset(
                 center.x + (cos(speedRad) * carOrbitR).toFloat(),
                 center.y + (sin(speedRad) * carOrbitR).toFloat()
             )
+            val driftIntensity = (speedKmh / 140.0).toFloat().coerceIn(0f, 1f)
+            val driftJitter = sin(animPhase * 2.0 * PI * 3.0).toFloat() * (if (isOverspeed) 2.2f else 0.8f)
+            val driftSlipAngle = 22f + driftIntensity * 12f + driftJitter
             drawOrbitingAE86Car(
                 carCenter = carCenter,
-                rotationDeg = speedAngle + 90f,
+                rotationDeg = speedAngle + 90f + driftSlipAngle,
                 isOverspeed = isOverspeed
             )
         }

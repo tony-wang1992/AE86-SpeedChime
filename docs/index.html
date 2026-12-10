@@ -913,7 +913,7 @@
             <span>叮叮间隔节奏</span>
             <span class="tuning-val" id="intervalVal">1.20 秒</span>
           </div>
-          <input type="range" id="intervalSlider" min="0.40" max="2.00" step="0.05" value="1.20" />
+          <input type="range" id="intervalSlider" min="0.40" max="10.00" step="0.10" value="1.20" />
         </div>
 
         <div class="audio-upload-row">
@@ -1167,19 +1167,28 @@
       const speedRad = (speedAngle * Math.PI) / 180;
       const thresholdAngle = angleFor(state.threshold);
 
-      // 1. Billowing dynamic white drift smoke trailing behind the AE86 along the outer rim
-      const smokeDensity = Math.max(0.28, Math.min(1.0, state.speed / 120 + 0.28));
-      const puffCount = 11;
+      // 1. Drift tire skid marks + billowing dynamic white drift smoke from kicked-out rear tires
+      const smokeDensity = Math.max(0.32, Math.min(1.0, state.speed / 120 + 0.32));
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, rimOuterR + 10, ((speedAngle - (28 + smokeDensity * 26)) * Math.PI) / 180, ((speedAngle - 6) * Math.PI) / 180);
+      ctx.strokeStyle = `rgba(0, 0, 0, ${0.45 * smokeDensity})`;
+      ctx.lineWidth = 9;
+      ctx.setLineDash([12, 8]);
+      ctx.stroke();
+      ctx.restore();
+
+      const puffCount = 12;
       for (let i = 0; i < puffCount; i++) {
-        const phase = (nowSec * (1.25 + smokeDensity * 1.4) + i / puffCount) % 1;
-        const trailDeg = speedAngle - 11 - phase * (38 + smokeDensity * 36);
+        const phase = (nowSec * (1.25 + smokeDensity * 1.45) + i / puffCount) % 1;
+        const trailDeg = speedAngle - 10 - phase * (42 + smokeDensity * 38);
         const trailRad = (trailDeg * Math.PI) / 180;
-        const wobble = Math.sin(nowSec * 4 + i * 1.7) * (6 + phase * 10);
-        const smokeR = rimOuterR + 12 + phase * 26 + wobble;
+        const wobble = Math.sin(nowSec * 4.5 + i * 1.7) * (7 + phase * 12);
+        const smokeR = rimOuterR + 18 + phase * 28 + wobble;
         const px = cx + Math.cos(trailRad) * smokeR;
         const py = cy + Math.sin(trailRad) * smokeR;
-        const pr = 12 + phase * (24 * smokeDensity);
-        const alpha = (1 - phase) * (0.48 + smokeDensity * 0.40);
+        const pr = 13 + phase * (26 * smokeDensity);
+        const alpha = (1 - phase) * (0.52 + smokeDensity * 0.40);
 
         ctx.beginPath();
         ctx.arc(px, py, pr, 0, Math.PI * 2);
@@ -1276,15 +1285,17 @@
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      // 7. Orbiting Panda Trueno AE86 car tangent on outer bezel
-      const carOrbitR = dialR + 44;
+      // 7. Orbiting Panda Trueno AE86 car in dramatic Initial D drift posture (nose tucked in, tail kicked out)
+      const carOrbitR = dialR + 46;
       const carX = cx + Math.cos(speedRad) * carOrbitR;
       const carY = cy + Math.sin(speedRad) * carOrbitR;
+      const driftIntensity = Math.max(0, Math.min(1, state.speed / 140));
+      const driftSlipDeg = 22 + driftIntensity * 12 + Math.sin(nowSec * 14) * (state.isOverspeed ? 2.2 : 0.8);
       const cw = 116;
       const ch = 56;
       ctx.save();
       ctx.translate(carX, carY);
-      ctx.rotate(speedRad + Math.PI / 2);
+      ctx.rotate(speedRad + ((90 + driftSlipDeg) * Math.PI) / 180);
       ctx.translate(-cw / 2, -ch / 2);
 
       // White upper body
