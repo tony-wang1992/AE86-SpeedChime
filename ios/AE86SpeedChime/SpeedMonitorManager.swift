@@ -182,14 +182,14 @@ final class SpeedMonitorManager: NSObject, ObservableObject, CLLocationManagerDe
     private func configureAudioSession() {
         do {
             let session = AVAudioSession.sharedInstance()
-            let options: AVAudioSession.CategoryOptions = [
-                .mixWithOthers,
-                .allowBluetoothA2DP,
-                .allowAirPlay
-            ]
-            try session.setCategory(.playback, mode: .default, options: options)
+            // Note: .playback natively routes to CarPlay, Bluetooth A2DP, and AirPlay.
+            // Passing .allowBluetoothA2DP / .allowAirPlay to .playback causes OSStatus -50 (paramErr).
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
             try session.setActive(true)
             isAudioSessionConfigured = true
+            if lastErrorMessage?.hasPrefix("音频会话初始化失败") == true {
+                lastErrorMessage = nil
+            }
             refreshCarPlayRouteState()
         } catch {
             // Avoid overwriting existing UI errors when re-activating in background
