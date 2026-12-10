@@ -1167,38 +1167,36 @@
       const speedRad = (speedAngle * Math.PI) / 180;
       const thresholdAngle = angleFor(state.threshold);
 
-      // 1. Drift tire skid marks + billowing dynamic white drift smoke from kicked-out rear tires
-      const smokeDensity = Math.max(0.32, Math.min(1.0, state.speed / 120 + 0.32));
+      // 1. Short tire skid mark + compact 3-circle white drift smoke behind rear tires
+      const smokeDensity = Math.max(0.35, Math.min(1.0, state.speed / 120 + 0.30));
       ctx.save();
       ctx.beginPath();
-      ctx.arc(cx, cy, rimOuterR + 10, ((speedAngle - (28 + smokeDensity * 26)) * Math.PI) / 180, ((speedAngle - 6) * Math.PI) / 180);
-      ctx.strokeStyle = `rgba(0, 0, 0, ${0.45 * smokeDensity})`;
-      ctx.lineWidth = 9;
-      ctx.setLineDash([12, 8]);
+      ctx.arc(cx, cy, rimOuterR + 14, ((speedAngle - 30) * Math.PI) / 180, ((speedAngle - 12) * Math.PI) / 180);
+      ctx.strokeStyle = `rgba(0, 0, 0, ${0.42 * smokeDensity})`;
+      ctx.lineWidth = 7;
+      ctx.setLineDash([10, 8]);
       ctx.stroke();
       ctx.restore();
 
-      const puffCount = 12;
+      const puffCount = 3;
       for (let i = 0; i < puffCount; i++) {
-        const phase = (nowSec * (1.25 + smokeDensity * 1.45) + i / puffCount) % 1;
-        const trailDeg = speedAngle - 10 - phase * (42 + smokeDensity * 38);
+        const phase = (nowSec * (1.5 + smokeDensity * 1.1) + i / puffCount) % 1;
+        const trailDeg = speedAngle - 14 - phase * 22;
         const trailRad = (trailDeg * Math.PI) / 180;
-        const wobble = Math.sin(nowSec * 4.5 + i * 1.7) * (7 + phase * 12);
-        const smokeR = rimOuterR + 18 + phase * 28 + wobble;
+        const wobble = Math.sin(nowSec * 4.5 + i * 2.1) * 5;
+        const smokeR = rimOuterR + 24 + phase * 12 + wobble;
         const px = cx + Math.cos(trailRad) * smokeR;
         const py = cy + Math.sin(trailRad) * smokeR;
-        const pr = 13 + phase * (26 * smokeDensity);
-        const alpha = (1 - phase) * (0.52 + smokeDensity * 0.40);
+        const pr = 12 + phase * (14 * smokeDensity);
+        const alpha = (1 - phase * 0.78) * (0.68 + smokeDensity * 0.25);
 
         ctx.beginPath();
         ctx.arc(px, py, pr, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(245, 245, 240, ${alpha})`;
         ctx.fill();
-        if (phase < 0.65) {
-          ctx.strokeStyle = `rgba(0, 0, 0, ${alpha * 0.35})`;
-          ctx.lineWidth = 2;
-          ctx.stroke();
-        }
+        ctx.strokeStyle = `rgba(0, 0, 0, ${alpha * 0.32})`;
+        ctx.lineWidth = 2;
+        ctx.stroke();
       }
 
       // 2. Outer metallic-manga bezel & dark dial
@@ -1285,72 +1283,75 @@
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      // 7. Orbiting Panda Trueno AE86 car in dramatic Initial D drift posture (nose tucked in, tail kicked out)
+      // 7. Top-Down (俯视图) Panda Trueno AE86 drifting on outer bezel (nose tucked in, tail kicked out)
       const carOrbitR = dialR + 46;
       const carX = cx + Math.cos(speedRad) * carOrbitR;
       const carY = cy + Math.sin(speedRad) * carOrbitR;
       const driftIntensity = Math.max(0, Math.min(1, state.speed / 140));
       const driftSlipDeg = 22 + driftIntensity * 12 + Math.sin(nowSec * 14) * (state.isOverspeed ? 2.2 : 0.8);
-      const cw = 116;
-      const ch = 56;
+      const L = 108;
+      const B = L * 0.48;
+      const drawPoly = (pts, fill, stroke, lw = 2) => {
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+        ctx.closePath();
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+      };
+
       ctx.save();
       ctx.translate(carX, carY);
       ctx.rotate(speedRad + ((90 + driftSlipDeg) * Math.PI) / 180);
-      ctx.translate(-cw / 2, -ch / 2);
 
-      // White upper body
-      ctx.beginPath();
-      ctx.moveTo(cw * 0.06, ch * 0.64);
-      ctx.lineTo(cw * 0.14, ch * 0.36);
-      ctx.lineTo(cw * 0.32, ch * 0.18);
-      ctx.lineTo(cw * 0.60, ch * 0.18);
-      ctx.lineTo(cw * 0.74, ch * 0.42);
-      ctx.lineTo(cw * 0.94, ch * 0.48);
-      ctx.lineTo(cw * 0.96, ch * 0.68);
-      ctx.lineTo(cw * 0.06, ch * 0.68);
-      ctx.closePath();
-      ctx.fillStyle = '#f5f5f0';
-      ctx.fill();
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 3;
-      ctx.stroke();
+      // Headlight beams
+      const beamLen = L * (state.isOverspeed ? 0.78 : 0.46);
+      for (const side of [-1, 1]) {
+        const hy = side * B * 0.28;
+        drawPoly([
+          [L * 0.48, hy - B * 0.09], [L * 0.48 + beamLen, hy - B * 0.23],
+          [L * 0.48 + beamLen, hy + B * 0.23], [L * 0.48, hy + B * 0.09]
+        ], state.isOverspeed ? 'rgba(255,194,20,0.36)' : 'rgba(255,194,20,0.18)');
+      }
 
-      // Black lower trim
-      ctx.fillStyle = '#1a1a1f';
-      ctx.fillRect(cw * 0.06, ch * 0.56, cw * 0.90, ch * 0.14);
+      // 4 Wheels (front counter-steered)
+      const wLen = L * 0.20, wWid = B * 0.14;
+      for (const [wx, wy, steer] of [[-L*0.30, -B*0.47, 0], [-L*0.30, B*0.47, 0], [L*0.28, -B*0.47, -0.35], [L*0.28, B*0.47, -0.35]]) {
+        const c = Math.cos(steer), s = Math.sin(steer);
+        const wpts = [[-wLen/2,-wWid/2],[wLen/2,-wWid/2],[wLen/2,wWid/2],[-wLen/2,wWid/2]].map(([x0,y0]) => [wx + x0*c - y0*s, wy + x0*s + y0*c]);
+        drawPoly(wpts, '#1a1a1e', '#7a7a84', 1.5);
+      }
 
-      // Windows
-      ctx.beginPath();
-      ctx.moveTo(cw * 0.22, ch * 0.42);
-      ctx.lineTo(cw * 0.34, ch * 0.24);
-      ctx.lineTo(cw * 0.58, ch * 0.24);
-      ctx.lineTo(cw * 0.68, ch * 0.42);
-      ctx.closePath();
-      ctx.fillStyle = '#282b34';
-      ctx.fill();
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      // Panda White Chassis
+      drawPoly([
+        [-L*0.48, -B*0.42], [-L*0.44, -B*0.47], [L*0.40, -B*0.47], [L*0.49, -B*0.38],
+        [ L*0.50,  0], [L*0.49, B*0.38], [L*0.40, B*0.47], [-L*0.44, B*0.47], [-L*0.48, B*0.42]
+      ], '#f5f5f0', '#000', 3);
 
-      // Headlight & taillight
-      ctx.fillStyle = '#ffc214';
-      ctx.fillRect(cw * 0.87, ch * 0.41, cw * 0.09, ch * 0.10);
-      ctx.fillStyle = '#e61f2b';
-      ctx.fillRect(cw * 0.04, ch * 0.48, cw * 0.06, ch * 0.09);
+      // Black bumpers & side trim
+      drawPoly([[L*0.42,-B*0.44],[L*0.49,-B*0.37],[L*0.50,0],[L*0.49,B*0.37],[L*0.42,B*0.44]], '#1c1c20');
+      drawPoly([[-L*0.48,-B*0.41],[-L*0.42,-B*0.45],[-L*0.42,B*0.45],[-L*0.48,B*0.41]], '#1c1c20');
+      for (const side of [-1, 1]) {
+        drawPoly([[-L*0.38, side*B*0.41],[L*0.36, side*B*0.41],[L*0.36, side*B*0.46],[-L*0.38, side*B*0.46]], '#202026');
+      }
 
-      // Wheels
-      for (const wx of [cw * 0.24, cw * 0.77]) {
-        ctx.beginPath();
-        ctx.arc(wx, ch * 0.74, ch * 0.17, 0, Math.PI * 2);
-        ctx.fillStyle = '#000';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(245,245,240,0.6)';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(wx, ch * 0.74, ch * 0.09, 0, Math.PI * 2);
-        ctx.fillStyle = '#b8b8be';
-        ctx.fill();
+      // Hood & pop-up headlights
+      drawPoly([[L*0.16,-B*0.34],[L*0.41,-B*0.31],[L*0.41,B*0.31],[L*0.16,B*0.34]], '#e8e8e2', '#383840', 1.5);
+      for (const side of [-1, 1]) {
+        const hy = side * B * 0.27;
+        drawPoly([[L*0.36,hy-B*0.10],[L*0.45,hy-B*0.10],[L*0.45,hy+B*0.10],[L*0.36,hy+B*0.10]], '#ffc214', '#000', 1.5);
+      }
+
+      // Windshield, roof, rear hatchback glass
+      drawPoly([[L*0.02,-B*0.35],[L*0.17,-B*0.32],[L*0.17,B*0.32],[L*0.02,B*0.35]], '#20242e', '#000', 1.8);
+      drawPoly([[-L*0.19,-B*0.33],[L*0.02,-B*0.33],[L*0.02,B*0.33],[-L*0.19,B*0.33]], '#f5f5f0', '#2e2e36', 1.5);
+      drawPoly([[-L*0.40,-B*0.33],[-L*0.19,-B*0.33],[-L*0.19,B*0.33],[-L*0.40,B*0.33]], '#1c202a', '#000', 1.8);
+
+      // Red taillights
+      const tlCol = state.isOverspeed ? '#ff2832' : '#e61f2b';
+      for (const side of [-1, 1]) {
+        const ty = side * B * 0.25;
+        drawPoly([[-L*0.48,ty-B*0.11],[-L*0.44,ty-B*0.11],[-L*0.44,ty+B*0.11],[-L*0.48,ty+B*0.11]], tlCol);
       }
       ctx.restore();
 

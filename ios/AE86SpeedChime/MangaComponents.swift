@@ -131,73 +131,153 @@ struct CheckEngineIcon: View {
     }
 }
 
-// MARK: - Manga AE86 Car Silhouette (Rides Outer Rim)
+// MARK: - Top-Down (俯视图) Panda Trueno AE86 Hatchback (Drifts on Outer Rim)
 struct AE86RimCarView: View {
     let isOverspeed: Bool
 
     var body: some View {
         Canvas { context, size in
-            let w = size.width
-            let h = size.height
+            let L = size.width * 0.72
+            let B = L * 0.48
+            let cx = size.width * 0.42
+            let cy = size.height * 0.50
 
-            // Panda White upper body
-            var upper = Path()
-            upper.move(to: CGPoint(x: w * 0.06, y: h * 0.64))
-            upper.addLine(to: CGPoint(x: w * 0.14, y: h * 0.36))
-            upper.addLine(to: CGPoint(x: w * 0.32, y: h * 0.18))
-            upper.addLine(to: CGPoint(x: w * 0.60, y: h * 0.18))
-            upper.addLine(to: CGPoint(x: w * 0.74, y: h * 0.42))
-            upper.addLine(to: CGPoint(x: w * 0.94, y: h * 0.48))
-            upper.addLine(to: CGPoint(x: w * 0.96, y: h * 0.68))
-            upper.addLine(to: CGPoint(x: w * 0.06, y: h * 0.68))
-            upper.closeSubpath()
-
-            context.fill(upper, with: .color(MangaTheme.paperWhite))
-            context.stroke(upper, with: .color(.black), lineWidth: 1.8)
-
-            // Black lower two-tone panda trim
-            let lowerRect = CGRect(x: w * 0.06, y: h * 0.56, width: w * 0.90, height: h * 0.15)
-            context.fill(Path(lowerRect), with: .color(Color(red: 0.10, green: 0.10, blue: 0.12)))
-
-            // Side windows
-            var windows = Path()
-            windows.move(to: CGPoint(x: w * 0.22, y: h * 0.42))
-            windows.addLine(to: CGPoint(x: w * 0.34, y: h * 0.24))
-            windows.addLine(to: CGPoint(x: w * 0.58, y: h * 0.24))
-            windows.addLine(to: CGPoint(x: w * 0.68, y: h * 0.42))
-            windows.closeSubpath()
-            context.fill(windows, with: .color(Color(red: 0.16, green: 0.18, blue: 0.22)))
-            context.stroke(windows, with: .color(.black), lineWidth: 1.2)
-
-            // Pop-up headlight glow
-            let headlight = CGRect(x: w * 0.87, y: h * 0.41, width: w * 0.09, height: h * 0.10)
-            context.fill(Path(roundedRect: headlight, cornerRadius: 1.5), with: .color(MangaTheme.amberGlow))
-
-            // Rear taillight
-            let tail = CGRect(x: w * 0.04, y: h * 0.48, width: w * 0.06, height: h * 0.09)
-            context.fill(Path(tail), with: .color(MangaTheme.truenoRed))
-
-            // Wheels (rear & front)
-            for cx in [w * 0.24, w * 0.77] {
-                let outerWheel = CGRect(x: cx - h * 0.17, y: h * 0.58, width: h * 0.34, height: h * 0.34)
-                let rim = CGRect(x: cx - h * 0.09, y: h * 0.66, width: h * 0.18, height: h * 0.18)
-                context.fill(Path(ellipseIn: outerWheel), with: .color(.black))
-                context.stroke(Path(ellipseIn: outerWheel), with: .color(MangaTheme.paperWhite.opacity(0.6)), lineWidth: 1.0)
-                context.fill(Path(ellipseIn: rim), with: .color(Color(white: 0.72)))
+            func pt(_ lx: CGFloat, _ ly: CGFloat) -> CGPoint {
+                CGPoint(x: cx + lx, y: cy + ly)
             }
 
-            if isOverspeed {
-                // Subtle headlight beam flash
-                var beam = Path()
-                beam.move(to: CGPoint(x: w * 0.96, y: h * 0.45))
-                beam.addLine(to: CGPoint(x: w * 1.0, y: h * 0.38))
-                beam.addLine(to: CGPoint(x: w * 1.0, y: h * 0.56))
-                beam.closeSubpath()
-                context.fill(beam, with: .color(MangaTheme.amberGlow.opacity(0.55)))
+            func makePoly(_ pts: [(CGFloat, CGFloat)]) -> Path {
+                var p = Path()
+                guard let first = pts.first else { return p }
+                p.move(to: pt(first.0, first.1))
+                for item in pts.dropFirst() {
+                    p.addLine(to: pt(item.0, item.1))
+                }
+                p.closeSubpath()
+                return p
+            }
+
+            // 1. Headlight beams (+X forward)
+            let beamLen = L * (isOverspeed ? 0.78 : 0.46)
+            for side in [CGFloat(-1), CGFloat(1)] {
+                let hy = side * B * 0.28
+                let beam = makePoly([
+                    (L * 0.48, hy - B * 0.09),
+                    (L * 0.48 + beamLen, hy - B * 0.23),
+                    (L * 0.48 + beamLen, hy + B * 0.23),
+                    (L * 0.48, hy + B * 0.09)
+                ])
+                context.fill(beam, with: .color(MangaTheme.amberGlow.opacity(isOverspeed ? 0.36 : 0.18)))
+            }
+
+            // 2. 4 Wheels (front wheels counter-steered into the drift)
+            let wLen = L * 0.20
+            let wWid = B * 0.14
+            let wheels: [(CGFloat, CGFloat, CGFloat)] = [
+                (-L * 0.30, -B * 0.47, 0.0),
+                (-L * 0.30,  B * 0.47, 0.0),
+                ( L * 0.28, -B * 0.47, -0.35),
+                ( L * 0.28,  B * 0.47, -0.35)
+            ]
+            for (wx, wy, steer) in wheels {
+                let c = cos(steer)
+                let s = sin(steer)
+                let corners: [(CGFloat, CGFloat)] = [
+                    (-wLen / 2, -wWid / 2), (wLen / 2, -wWid / 2),
+                    (wLen / 2,  wWid / 2), (-wLen / 2,  wWid / 2)
+                ]
+                let wPts = corners.map { (x0, y0) in
+                    (wx + x0 * c - y0 * s, wy + x0 * s + y0 * c)
+                }
+                let wp = makePoly(wPts)
+                context.fill(wp, with: .color(Color(white: 0.10)))
+                context.stroke(wp, with: .color(Color(white: 0.50)), lineWidth: 0.8)
+            }
+
+            // 3. Main Panda White Hatchback Chassis Body
+            let body = makePoly([
+                (-L * 0.48, -B * 0.42), (-L * 0.44, -B * 0.47), (L * 0.40, -B * 0.47), (L * 0.49, -B * 0.38),
+                ( L * 0.50,  0.0),
+                ( L * 0.49,  B * 0.38), (L * 0.40,  B * 0.47), (-L * 0.44,  B * 0.47), (-L * 0.48,  B * 0.42)
+            ])
+            context.fill(body, with: .color(MangaTheme.paperWhite))
+            context.stroke(body, with: .color(.black), lineWidth: 1.6)
+
+            // 4. Black front & rear bumpers + side trim strips
+            let frontBumper = makePoly([
+                (L * 0.42, -B * 0.44), (L * 0.49, -B * 0.37), (L * 0.50, 0),
+                (L * 0.49,  B * 0.37), (L * 0.42,  B * 0.44)
+            ])
+            context.fill(frontBumper, with: .color(Color(white: 0.11)))
+
+            let rearBumper = makePoly([
+                (-L * 0.48, -B * 0.41), (-L * 0.42, -B * 0.45),
+                (-L * 0.42,  B * 0.45), (-L * 0.48,  B * 0.41)
+            ])
+            context.fill(rearBumper, with: .color(Color(white: 0.11)))
+
+            for side in [CGFloat(-1), CGFloat(1)] {
+                let trim = makePoly([
+                    (-L * 0.38, side * B * 0.41), (L * 0.36, side * B * 0.41),
+                    ( L * 0.36, side * B * 0.46), (-L * 0.38, side * B * 0.46)
+                ])
+                context.fill(trim, with: .color(Color(white: 0.13)))
+            }
+
+            // 5. Hood panel
+            let hood = makePoly([
+                (L * 0.16, -B * 0.34), (L * 0.41, -B * 0.31),
+                (L * 0.41,  B * 0.31), (L * 0.16,  B * 0.34)
+            ])
+            context.fill(hood, with: .color(Color(white: 0.91)))
+            context.stroke(hood, with: .color(Color(white: 0.22)), lineWidth: 0.8)
+
+            // 6. Pop-up yellow headlights
+            for side in [CGFloat(-1), CGFloat(1)] {
+                let hy = side * B * 0.27
+                let hl = makePoly([
+                    (L * 0.36, hy - B * 0.10), (L * 0.45, hy - B * 0.10),
+                    (L * 0.45, hy + B * 0.10), (L * 0.36, hy + B * 0.10)
+                ])
+                context.fill(hl, with: .color(MangaTheme.amberGlow))
+                context.stroke(hl, with: .color(.black), lineWidth: 0.8)
+            }
+
+            // 7. Front windshield + white roof + rear hatchback glass
+            let fWin = makePoly([
+                (L * 0.02, -B * 0.35), (L * 0.17, -B * 0.32),
+                (L * 0.17,  B * 0.32), (L * 0.02,  B * 0.35)
+            ])
+            context.fill(fWin, with: .color(Color(red: 0.13, green: 0.15, blue: 0.19)))
+            context.stroke(fWin, with: .color(.black), lineWidth: 0.9)
+
+            let roof = makePoly([
+                (-L * 0.19, -B * 0.33), (L * 0.02, -B * 0.33),
+                ( L * 0.02,  B * 0.33), (-L * 0.19,  B * 0.33)
+            ])
+            context.fill(roof, with: .color(MangaTheme.paperWhite))
+            context.stroke(roof, with: .color(Color(white: 0.18)), lineWidth: 0.8)
+
+            let rWin = makePoly([
+                (-L * 0.40, -B * 0.33), (-L * 0.19, -B * 0.33),
+                (-L * 0.19,  B * 0.33), (-L * 0.40,  B * 0.33)
+            ])
+            context.fill(rWin, with: .color(Color(red: 0.11, green: 0.13, blue: 0.17)))
+            context.stroke(rWin, with: .color(.black), lineWidth: 0.9)
+
+            // 8. Red rear taillights
+            let tlColor = isOverspeed ? Color(red: 1.0, green: 0.16, blue: 0.20) : MangaTheme.truenoRed
+            for side in [CGFloat(-1), CGFloat(1)] {
+                let ty = side * B * 0.25
+                let tl = makePoly([
+                    (-L * 0.48, ty - B * 0.11), (-L * 0.44, ty - B * 0.11),
+                    (-L * 0.44, ty + B * 0.11), (-L * 0.48, ty + B * 0.11)
+                ])
+                context.fill(tl, with: .color(tlColor))
             }
         }
-        .frame(width: 66, height: 32)
-        .shadow(color: .black.opacity(0.8), radius: 3, x: 0, y: 2)
+        .frame(width: 84, height: 42)
+        .shadow(color: .black.opacity(0.75), radius: 3, x: 0, y: 2)
     }
 }
 
@@ -231,37 +311,36 @@ struct AE86SpeedGaugeView: View {
                     let dialRadius = min(size.width, size.height) * 0.365
                     let rimOuterRadius = dialRadius + 14
 
-                    // 1. Drift tire skid marks + dynamic white smoke trailing behind the kicked-out rear tires
-                    let smokeDensity = max(0.32, min(1.0, speedKmh / 120.0 + 0.32))
+                    // 1. Short twin tire skid marks + compact 3-circle white drift smoke behind rear tires
+                    let smokeDensity = max(0.35, min(1.0, speedKmh / 120.0 + 0.30))
                     var skidArc = Path()
                     skidArc.addArc(
                         center: center,
-                        radius: rimOuterRadius + 6,
-                        startAngle: .degrees(speedAngle - (28.0 + smokeDensity * 26.0)),
-                        endAngle: .degrees(speedAngle - 6.0),
+                        radius: rimOuterRadius + 9,
+                        startAngle: .degrees(speedAngle - 30.0),
+                        endAngle: .degrees(speedAngle - 12.0),
                         clockwise: false
                     )
                     context.stroke(
                         skidArc,
-                        with: .color(Color.black.opacity(0.45 * smokeDensity)),
-                        style: StrokeStyle(lineWidth: 5, lineCap: .round, dash: [6, 4])
+                        with: .color(Color.black.opacity(0.42 * smokeDensity)),
+                        style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [5, 4])
                     )
 
-                    let puffCount = 12
+                    let puffCount = 3
                     for i in 0..<puffCount {
-                        let phase = (t * (1.25 + smokeDensity * 1.45) + Double(i) / Double(puffCount))
+                        let phase = (t * (1.5 + smokeDensity * 1.1) + Double(i) / Double(puffCount))
                             .truncatingRemainder(dividingBy: 1.0)
-                        // Trail counter-clockwise from kicked-out tail along the outer rim
-                        let trailDeg = speedAngle - 10.0 - phase * (42.0 + smokeDensity * 38.0)
+                        let trailDeg = speedAngle - 14.0 - phase * 22.0
                         let trailRad = trailDeg * .pi / 180.0
-                        let wobble = sin(t * 4.5 + Double(i) * 1.7) * (3.5 + phase * 6.5)
-                        let smokeR = rimOuterRadius + 10.0 + phase * 16.0 + wobble
+                        let wobble = sin(t * 4.5 + Double(i) * 2.1) * 2.5
+                        let smokeR = rimOuterRadius + 13.0 + phase * 6.5 + wobble
                         let puffCenter = CGPoint(
                             x: center.x + CGFloat(cos(trailRad) * smokeR),
                             y: center.y + CGFloat(sin(trailRad) * smokeR)
                         )
-                        let puffRadius = CGFloat(7.0 + phase * (14.0 * smokeDensity))
-                        let alpha = (1.0 - phase) * (0.52 + smokeDensity * 0.40)
+                        let puffRadius = CGFloat(6.5 + phase * (7.5 * smokeDensity))
+                        let alpha = (1.0 - phase * 0.78) * (0.68 + smokeDensity * 0.25)
 
                         let puffRect = CGRect(
                             x: puffCenter.x - puffRadius,
@@ -273,13 +352,11 @@ struct AE86SpeedGaugeView: View {
                             Path(ellipseIn: puffRect),
                             with: .color(MangaTheme.paperWhite.opacity(alpha))
                         )
-                        if phase < 0.65 {
-                            context.stroke(
-                                Path(ellipseIn: puffRect),
-                                with: .color(Color.black.opacity(alpha * 0.35)),
-                                lineWidth: 1.0
-                            )
-                        }
+                        context.stroke(
+                            Path(ellipseIn: puffRect),
+                            with: .color(Color.black.opacity(alpha * 0.32)),
+                            lineWidth: 1.0
+                        )
                     }
 
                     // 2. Outer metallic-manga bezel ring

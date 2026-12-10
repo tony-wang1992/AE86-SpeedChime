@@ -172,47 +172,44 @@ fun AE86SpeedGauge(
             val dialRadius = min(size.width, size.height) * 0.365f
             val rimOuterRadius = dialRadius + 13.dp.toPx()
 
-            // 1. Drift tire skid marks + dynamic white drift smoke trailing behind the kicked-out tail
-            val smokeDensity = max(0.32f, min(1.0f, (speedKmh / 120.0).toFloat() + 0.32f))
-            val skidR = rimOuterRadius + 5.dp.toPx()
-            val skidSweep = 28f + smokeDensity * 26f
+            // 1. Short tire skid mark + compact 3-circle white drift smoke behind kicked-out tail
+            val smokeDensity = max(0.35f, min(1.0f, (speedKmh / 120.0).toFloat() + 0.30f))
+            val skidR = rimOuterRadius + 8.dp.toPx()
             drawArc(
-                color = Color.Black.copy(alpha = 0.45f * smokeDensity),
-                startAngle = speedAngle - 6f - skidSweep,
-                sweepAngle = skidSweep,
+                color = Color.Black.copy(alpha = 0.42f * smokeDensity),
+                startAngle = speedAngle - 30f,
+                sweepAngle = 18f,
                 useCenter = false,
                 topLeft = Offset(center.x - skidR, center.y - skidR),
                 size = Size(skidR * 2f, skidR * 2f),
-                style = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round)
+                style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
             )
 
-            val puffCount = 12
+            val puffCount = 3
             for (i in 0 until puffCount) {
                 val p = (animPhase + i.toFloat() / puffCount.toFloat()) % 1f
-                val trailDeg = speedAngle - 10f - p * (42f + smokeDensity * 38f)
+                val trailDeg = speedAngle - 14f - p * 22f
                 val trailRad = trailDeg * PI / 180.0
-                val wobble = sin((animPhase * 2.0 * PI) + i * 1.7).toFloat() * (3.5f + p * 6f) * density
-                val smokeR = rimOuterRadius + (10f + p * 15f) * density + wobble
+                val wobble = sin((animPhase * 2.0 * PI) + i * 2.1).toFloat() * 2.5f * density
+                val smokeR = rimOuterRadius + (13f + p * 6.5f) * density + wobble
                 val puffCenter = Offset(
                     x = center.x + (cos(trailRad) * smokeR).toFloat(),
                     y = center.y + (sin(trailRad) * smokeR).toFloat()
                 )
-                val puffRadius = (7.0f + p * (13.5f * smokeDensity)) * density
-                val alpha = ((1f - p) * (0.52f + smokeDensity * 0.40f)).coerceIn(0f, 0.94f)
+                val puffRadius = (6.5f + p * (7.5f * smokeDensity)) * density
+                val alpha = ((1f - p * 0.78f) * (0.68f + smokeDensity * 0.25f)).coerceIn(0f, 0.94f)
 
                 drawCircle(
                     color = MangaTheme.PaperWhite.copy(alpha = alpha),
                     radius = puffRadius,
                     center = puffCenter
                 )
-                if (p < 0.65f) {
-                    drawCircle(
-                        color = Color.Black.copy(alpha = alpha * 0.35f),
-                        radius = puffRadius,
-                        center = puffCenter,
-                        style = Stroke(width = 1.dp.toPx())
-                    )
-                }
+                drawCircle(
+                    color = Color.Black.copy(alpha = alpha * 0.32f),
+                    radius = puffRadius,
+                    center = puffCenter,
+                    style = Stroke(width = 1.dp.toPx())
+                )
             }
 
             // 2. Metallic-manga outer bezel ring & dial background
@@ -453,78 +450,157 @@ private fun DrawScope.drawOrbitingAE86Car(
     rotationDeg: Float,
     isOverspeed: Boolean
 ) {
-    val w = 62.dp.toPx()
-    val h = 30.dp.toPx()
-    rotate(degrees = rotationDeg, pivot = carCenter) {
-        translate(left = carCenter.x - w / 2f, top = carCenter.y - h / 2f) {
-            // Panda White upper body
-            val body = Path().apply {
-                moveTo(w * 0.06f, h * 0.64f)
-                lineTo(w * 0.14f, h * 0.36f)
-                lineTo(w * 0.32f, h * 0.18f)
-                lineTo(w * 0.60f, h * 0.18f)
-                lineTo(w * 0.74f, h * 0.42f)
-                lineTo(w * 0.94f, h * 0.48f)
-                lineTo(w * 0.96f, h * 0.68f)
-                lineTo(w * 0.06f, h * 0.68f)
-                close()
+    val l = 58.dp.toPx()
+    val b = l * 0.48f
+
+    fun makePoly(pts: List<Pair<Float, Float>>): Path {
+        return Path().apply {
+            moveTo(pts[0].first, pts[0].second)
+            for (k in 1 until pts.size) {
+                lineTo(pts[k].first, pts[k].second)
             }
+            close()
+        }
+    }
+
+    rotate(degrees = rotationDeg, pivot = carCenter) {
+        translate(left = carCenter.x, top = carCenter.y) {
+            // 1. Headlight beams (+X forward)
+            val beamLen = l * (if (isOverspeed) 0.78f else 0.46f)
+            for (side in listOf(-1f, 1f)) {
+                val hy = side * b * 0.28f
+                val beam = makePoly(
+                    listOf(
+                        l * 0.48f to (hy - b * 0.09f),
+                        (l * 0.48f + beamLen) to (hy - b * 0.23f),
+                        (l * 0.48f + beamLen) to (hy + b * 0.23f),
+                        l * 0.48f to (hy + b * 0.09f)
+                    )
+                )
+                drawPath(beam, color = MangaTheme.AmberGlow.copy(alpha = if (isOverspeed) 0.36f else 0.18f))
+            }
+
+            // 2. 4 Wheels (front counter-steered)
+            val wLen = l * 0.20f
+            val wWid = b * 0.14f
+            val wheels = listOf(
+                Triple(-l * 0.30f, -b * 0.47f, 0f),
+                Triple(-l * 0.30f,  b * 0.47f, 0f),
+                Triple( l * 0.28f, -b * 0.47f, -0.35f),
+                Triple( l * 0.28f,  b * 0.47f, -0.35f)
+            )
+            for ((wx, wy, steer) in wheels) {
+                val c = cos(steer.toDouble()).toFloat()
+                val s = sin(steer.toDouble()).toFloat()
+                val corners = listOf(
+                    -wLen / 2f to -wWid / 2f,
+                    wLen / 2f to -wWid / 2f,
+                    wLen / 2f to wWid / 2f,
+                    -wLen / 2f to wWid / 2f
+                ).map { (x0, y0) -> (wx + x0 * c - y0 * s) to (wy + x0 * s + y0 * c) }
+                val wp = makePoly(corners)
+                drawPath(wp, color = Color(0xFF1A1A1E))
+                drawPath(wp, color = Color(0xFF7A7A84), style = Stroke(width = 0.8.dp.toPx()))
+            }
+
+            // 3. Main Panda White Hatchback Chassis
+            val body = makePoly(
+                listOf(
+                    -l * 0.48f to -b * 0.42f, -l * 0.44f to -b * 0.47f, l * 0.40f to -b * 0.47f, l * 0.49f to -b * 0.38f,
+                    l * 0.50f to 0f,
+                    l * 0.49f to b * 0.38f, l * 0.40f to b * 0.47f, -l * 0.44f to b * 0.47f, -l * 0.48f to b * 0.42f
+                )
+            )
             drawPath(body, color = MangaTheme.PaperWhite)
             drawPath(body, color = Color.Black, style = Stroke(width = 1.6.dp.toPx()))
 
-            // Black panda lower skirt
-            drawRect(
-                color = Color(0xFF1A1A1F),
-                topLeft = Offset(w * 0.06f, h * 0.56f),
-                size = Size(w * 0.90f, h * 0.14f)
-            )
-
-            // Side windows
-            val win = Path().apply {
-                moveTo(w * 0.22f, h * 0.42f)
-                lineTo(w * 0.34f, h * 0.24f)
-                lineTo(w * 0.58f, h * 0.24f)
-                lineTo(w * 0.68f, h * 0.42f)
-                close()
-            }
-            drawPath(win, color = Color(0xFF282B34))
-            drawPath(win, color = Color.Black, style = Stroke(width = 1.1.dp.toPx()))
-
-            // Pop-up headlight & taillight
-            drawRoundRect(
-                color = MangaTheme.AmberGlow,
-                topLeft = Offset(w * 0.87f, h * 0.41f),
-                size = Size(w * 0.09f, h * 0.10f),
-                cornerRadius = CornerRadius(2f, 2f)
-            )
-            drawRect(
-                color = MangaTheme.TruenoRed,
-                topLeft = Offset(w * 0.04f, h * 0.48f),
-                size = Size(w * 0.06f, h * 0.09f)
-            )
-
-            // Wheels
-            val wheelR = h * 0.17f
-            for (cx in listOf(w * 0.24f, w * 0.77f)) {
-                val c = Offset(cx, h * 0.74f)
-                drawCircle(color = Color.Black, radius = wheelR, center = c)
-                drawCircle(
-                    color = MangaTheme.PaperWhite.copy(alpha = 0.6f),
-                    radius = wheelR,
-                    center = c,
-                    style = Stroke(width = 1.dp.toPx())
+            // 4. Black front & rear bumpers + side trim
+            val frontBumper = makePoly(
+                listOf(
+                    l * 0.42f to -b * 0.44f, l * 0.49f to -b * 0.37f, l * 0.50f to 0f,
+                    l * 0.49f to b * 0.37f, l * 0.42f to b * 0.44f
                 )
-                drawCircle(color = Color(0xFFB8B8BE), radius = wheelR * 0.52f, center = c)
+            )
+            drawPath(frontBumper, color = Color(0xFF1C1C20))
+            val rearBumper = makePoly(
+                listOf(
+                    -l * 0.48f to -b * 0.41f, -l * 0.42f to -b * 0.45f,
+                    -l * 0.42f to b * 0.45f, -l * 0.48f to b * 0.41f
+                )
+            )
+            drawPath(rearBumper, color = Color(0xFF1C1C20))
+            for (side in listOf(-1f, 1f)) {
+                val trim = makePoly(
+                    listOf(
+                        -l * 0.38f to side * b * 0.41f, l * 0.36f to side * b * 0.41f,
+                        l * 0.36f to side * b * 0.46f, -l * 0.38f to side * b * 0.46f
+                    )
+                )
+                drawPath(trim, color = Color(0xFF202026))
             }
 
-            if (isOverspeed) {
-                val beam = Path().apply {
-                    moveTo(w * 0.96f, h * 0.45f)
-                    lineTo(w * 1.06f, h * 0.36f)
-                    lineTo(w * 1.06f, h * 0.56f)
-                    close()
-                }
-                drawPath(beam, color = MangaTheme.AmberGlow.copy(alpha = 0.55f))
+            // 5. Hood panel
+            val hood = makePoly(
+                listOf(
+                    l * 0.16f to -b * 0.34f, l * 0.41f to -b * 0.31f,
+                    l * 0.41f to b * 0.31f, l * 0.16f to b * 0.34f
+                )
+            )
+            drawPath(hood, color = Color(0xFFE8E8E2))
+            drawPath(hood, color = Color(0xFF383840), style = Stroke(width = 0.8.dp.toPx()))
+
+            // 6. Pop-up yellow headlights
+            for (side in listOf(-1f, 1f)) {
+                val hy = side * b * 0.27f
+                val hl = makePoly(
+                    listOf(
+                        l * 0.36f to (hy - b * 0.10f), l * 0.45f to (hy - b * 0.10f),
+                        l * 0.45f to (hy + b * 0.10f), l * 0.36f to (hy + b * 0.10f)
+                    )
+                )
+                drawPath(hl, color = MangaTheme.AmberGlow)
+                drawPath(hl, color = Color.Black, style = Stroke(width = 0.8.dp.toPx()))
+            }
+
+            // 7. Front windshield + white roof + rear hatchback glass
+            val fWin = makePoly(
+                listOf(
+                    l * 0.02f to -b * 0.35f, l * 0.17f to -b * 0.32f,
+                    l * 0.17f to b * 0.32f, l * 0.02f to b * 0.35f
+                )
+            )
+            drawPath(fWin, color = Color(0xFF20242E))
+            drawPath(fWin, color = Color.Black, style = Stroke(width = 0.9.dp.toPx()))
+
+            val roof = makePoly(
+                listOf(
+                    -l * 0.19f to -b * 0.33f, l * 0.02f to -b * 0.33f,
+                    l * 0.02f to b * 0.33f, -l * 0.19f to b * 0.33f
+                )
+            )
+            drawPath(roof, color = MangaTheme.PaperWhite)
+            drawPath(roof, color = Color(0xFF2E2E36), style = Stroke(width = 0.8.dp.toPx()))
+
+            val rWin = makePoly(
+                listOf(
+                    -l * 0.40f to -b * 0.33f, -l * 0.19f to -b * 0.33f,
+                    -l * 0.19f to b * 0.33f, -l * 0.40f to b * 0.33f
+                )
+            )
+            drawPath(rWin, color = Color(0xFF1C202A))
+            drawPath(rWin, color = Color.Black, style = Stroke(width = 0.9.dp.toPx()))
+
+            // 8. Red rear taillights
+            val tlColor = if (isOverspeed) Color(0xFFFF2832) else MangaTheme.TruenoRed
+            for (side in listOf(-1f, 1f)) {
+                val ty = side * b * 0.25f
+                val tl = makePoly(
+                    listOf(
+                        -l * 0.48f to (ty - b * 0.11f), -l * 0.44f to (ty - b * 0.11f),
+                        -l * 0.44f to (ty + b * 0.11f), -l * 0.48f to (ty + b * 0.11f)
+                    )
+                )
+                drawPath(tl, color = tlColor)
             }
         }
     }
