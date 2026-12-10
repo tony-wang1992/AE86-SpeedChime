@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AE86 极速叮叮 · Android &amp; iOS 双端在线演示与下载（带声音）</title>
+  <title>AE86极速提示音 · Android &amp; iOS 双端在线演示与下载（带声音）</title>
   <link rel="icon" type="image/png" href="./app_icon.png" />
   <style>
     :root {
@@ -373,24 +373,62 @@
     .gauge-wrap {
       position: relative;
       width: 100%;
-      height: 256px;
+      height: 274px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
     #gaugeCanvas {
-      width: 270px;
-      height: 256px;
+      width: 288px;
+      height: 274px;
     }
 
     .gauge-center {
       position: absolute;
       text-align: center;
       pointer-events: none;
-      top: 50%;
+      top: 52%;
       left: 50%;
-      transform: translate(-50%, -52%);
+      transform: translate(-50%, -48%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .engine-light {
+      width: 38px;
+      height: 26px;
+      margin-bottom: 2px;
+      opacity: 0.22;
+      transition: opacity 0.12s ease, filter 0.12s ease;
+    }
+
+    .engine-light.lit {
+      opacity: 1;
+      filter: drop-shadow(0 0 8px rgba(255, 159, 10, 0.95));
+    }
+
+    .engine-light.flash {
+      opacity: 0.45;
+      filter: drop-shadow(0 0 3px rgba(255, 159, 10, 0.4));
+    }
+
+    .yellow-alert-bar {
+      background: var(--amber-glow);
+      color: var(--ink-black);
+      border: 2px solid #000;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 900;
+      text-align: center;
+      letter-spacing: 0.2px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .yellow-alert-bar.danger {
+      background: var(--trueno-red);
+      color: var(--paper-white);
     }
 
     .gauge-model {
@@ -698,7 +736,7 @@
     <div class="brand">
       <img src="./app_icon.png" alt="AE86 Icon" />
       <div>
-        <h1>AE86 极速叮叮 · 双端在线交互演示 &amp; 下载</h1>
+        <h1>AE86极速提示音 · 双端在线交互演示 &amp; 下载</h1>
         <p>头文字D漫画风 Android &amp; iOS 实时 GPS 测速与超速提示音 App（点击按钮或拖动滑块即可试听真实叮叮声）</p>
       </div>
     </div>
@@ -769,11 +807,13 @@
               <span class="sound-label" id="soundLabel">AE86 定制叮叮声</span>
             </div>
             <div class="gauge-wrap">
-              <canvas id="gaugeCanvas" width="540" height="512"></canvas>
+              <canvas id="gaugeCanvas" width="576" height="548"></canvas>
               <div class="gauge-center">
-                <div class="gauge-model" id="gaugeModel">AE86 TRUENO</div>
-                <div class="gauge-speed" id="gaugeSpeed">0</div>
-                <div class="gauge-unit" id="gaugeUnit">KM/H</div>
+                <svg class="engine-light" id="engineLight" viewBox="0 0 44 30" fill="none">
+                  <path d="M15 5H27M21 5V10M11 10H30L33 13.5H38L40 15.5V22.5L38 24.5H32.5L30 27H14L11 23V10ZM5 12V22M5 17H11" stroke="#FF9F0A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <div class="gauge-speed" id="gaugeSpeed" style="font-size: 62px;">0</div>
+                <div class="gauge-unit" id="gaugeUnit" style="font-size: 14px;">KM/H</div>
               </div>
               <div class="sfx-banner" id="sfxBanner">🔔 キンコン！叮叮叮！</div>
             </div>
@@ -799,6 +839,11 @@
                 <span>±4</span><span class="telemetry-unit">M</span>
               </div>
             </div>
+          </div>
+
+          <!-- Yellow Ready / Alert Bar (Image 2) -->
+          <div class="yellow-alert-bar" id="yellowAlertBar">
+            ⚠ 极速提示音已就绪 · 超过120km/h触发叮叮声！
           </div>
 
           <!-- Demo Speed Slider -->
@@ -905,7 +950,7 @@
   </main>
 
   <footer>
-    AE86 极速叮叮 (Android &amp; iOS) · Kotlin Jetpack Compose &amp; SwiftUI · Initial D Style Speedometer
+    AE86极速提示音 (Android &amp; iOS) · Kotlin Jetpack Compose &amp; SwiftUI · Initial D Style Speedometer
   </footer>
 
   <script>
@@ -1102,7 +1147,7 @@
       }
     }
 
-    function drawGauge() {
+    function drawGauge(nowSec = performance.now() / 1000) {
       const canvas = document.getElementById('gaugeCanvas');
       const ctx = canvas.getContext('2d');
       const w = canvas.width;
@@ -1110,55 +1155,200 @@
       ctx.clearRect(0, 0, w, h);
 
       const cx = w / 2;
-      const cy = h / 2;
-      const radius = 212;
-      const total = 36;
-      const maxSpeed = 200;
+      const cy = h / 2 + 16;
+      const dialR = Math.min(w, h) * 0.365;
+      const rimOuterR = dialR + 24;
+      const maxSpeed = 180;
+      const startDeg = 135;
+      const sweepDeg = 270;
+      const angleFor = (spd) => startDeg + (Math.max(0, Math.min(maxSpeed, spd)) / maxSpeed) * sweepDeg;
 
-      for (let i = 0; i < total; i++) {
-        const frac = i / (total - 1);
-        const segSpeed = frac * maxSpeed;
-        const isLit = state.speed >= segSpeed && state.speed > 0.5;
-        const isRed = segSpeed >= state.threshold;
-        const angleDeg = -215 + frac * 250;
-        const angleRad = ((angleDeg + 90) * Math.PI) / 180;
+      const speedAngle = angleFor(state.speed);
+      const speedRad = (speedAngle * Math.PI) / 180;
+      const thresholdAngle = angleFor(state.threshold);
 
-        let color;
-        if (!isLit) {
-          color = isRed ? 'rgba(230, 31, 43, 0.24)' : 'rgba(255, 255, 255, 0.14)';
-        } else if (isRed) {
-          color = state.chimePulse ? '#ffc214' : '#e61f2b';
-        } else {
-          color = '#f5f5f0';
-        }
+      // 1. Billowing dynamic white drift smoke trailing behind the AE86 along the outer rim
+      const smokeDensity = Math.max(0.28, Math.min(1.0, state.speed / 120 + 0.28));
+      const puffCount = 11;
+      for (let i = 0; i < puffCount; i++) {
+        const phase = (nowSec * (1.25 + smokeDensity * 1.4) + i / puffCount) % 1;
+        const trailDeg = speedAngle - 11 - phase * (38 + smokeDensity * 36);
+        const trailRad = (trailDeg * Math.PI) / 180;
+        const wobble = Math.sin(nowSec * 4 + i * 1.7) * (6 + phase * 10);
+        const smokeR = rimOuterR + 12 + phase * 26 + wobble;
+        const px = cx + Math.cos(trailRad) * smokeR;
+        const py = cy + Math.sin(trailRad) * smokeR;
+        const pr = 12 + phase * (24 * smokeDensity);
+        const alpha = (1 - phase) * (0.48 + smokeDensity * 0.40);
 
-        const sw = isRed ? 11 : 9;
-        const sh = isLit ? 42 : 28;
-
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(angleRad);
-        ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.roundRect(-sw / 2, -radius - sh / 2, sw, sh, sw / 2);
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(245, 245, 240, ${alpha})`;
         ctx.fill();
-        ctx.restore();
+        if (phase < 0.65) {
+          ctx.strokeStyle = `rgba(0, 0, 0, ${alpha * 0.35})`;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
       }
 
-      // Threshold triangle marker
-      const tFrac = Math.min(1, Math.max(0, state.threshold / maxSpeed));
-      const tAngleRad = (((-215 + tFrac * 250) + 90) * Math.PI) / 180;
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(tAngleRad);
-      ctx.fillStyle = '#e61f2b';
+      // 2. Outer metallic-manga bezel & dark dial
       ctx.beginPath();
-      ctx.moveTo(0, -242 + 16);
-      ctx.lineTo(-10, -242);
-      ctx.lineTo(10, -242);
-      ctx.closePath();
+      ctx.arc(cx, cy, rimOuterR, 0, Math.PI * 2);
+      ctx.fillStyle = '#28282e';
       ctx.fill();
+      ctx.strokeStyle = 'rgba(245, 245, 240, 0.78)';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, dialR, 0, Math.PI * 2);
+      ctx.fillStyle = '#121216';
+      ctx.fill();
+      ctx.strokeStyle = '#f5f5f0';
+      ctx.lineWidth = 4.5;
+      ctx.stroke();
+
+      // 3. Red overspeed glow arc
+      ctx.beginPath();
+      ctx.arc(cx, cy, dialR - 22, (thresholdAngle * Math.PI) / 180, ((startDeg + sweepDeg) * Math.PI) / 180, false);
+      ctx.strokeStyle = state.isOverspeed ? 'rgba(230, 31, 43, 0.48)' : 'rgba(230, 31, 43, 0.28)';
+      ctx.lineWidth = 36;
+      ctx.stroke();
+
+      // 4. Radial tick marks (0..180 every 2 km/h) & italic labels
+      ctx.font = 'italic 900 24px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let step = 0; step <= 180; step += 2) {
+        const aRad = (angleFor(step) * Math.PI) / 180;
+        const isMajor = step % 20 === 0;
+        const isMid = step % 10 === 0 && !isMajor;
+        const isRed = step >= state.threshold;
+        const rOut = dialR - 8;
+        const rIn = dialR - (isMajor ? 34 : isMid ? 24 : 16);
+
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(aRad) * rIn, cy + Math.sin(aRad) * rIn);
+        ctx.lineTo(cx + Math.cos(aRad) * rOut, cy + Math.sin(aRad) * rOut);
+        ctx.strokeStyle = isRed ? '#e61f2b' : (isMajor ? '#f5f5f0' : 'rgba(245,245,240,0.65)');
+        ctx.lineWidth = isMajor ? 5 : (isMid ? 3 : 2);
+        ctx.stroke();
+
+        if (isMajor) {
+          const lr = dialR - 58;
+          ctx.fillStyle = '#f5f5f0';
+          ctx.fillText(String(step), cx + Math.cos(aRad) * lr, cy + Math.sin(aRad) * lr);
+        }
+      }
+
+      // 5. Sound wave arcs ((  0  ))
+      for (let ring = 0; ring < 3; ring++) {
+        const rw = 70 + ring * 17;
+        const alpha = state.isOverspeed ? (0.95 - ring * 0.22) : (0.35 - ring * 0.08);
+        const col = state.isOverspeed
+          ? (state.chimePulse ? `rgba(255,194,20,${alpha})` : `rgba(230,31,43,${alpha})`)
+          : `rgba(245,245,240,${alpha})`;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(cx, cy + 16, rw, (145 * Math.PI) / 180, (215 * Math.PI) / 180);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, cy + 16, rw, (-35 * Math.PI) / 180, (35 * Math.PI) / 180);
+        ctx.stroke();
+      }
+
+      // 6. Sharp white manga speedometer needle
+      const needleLen = dialR - 18;
+      const tipX = cx + Math.cos(speedRad) * needleLen;
+      const tipY = cy + Math.sin(speedRad) * needleLen;
+      const perp = speedRad + Math.PI / 2;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(perp) * 9, cy + Math.sin(perp) * 9);
+      ctx.lineTo(tipX, tipY);
+      ctx.lineTo(cx - Math.cos(perp) * 9, cy - Math.sin(perp) * 9);
+      ctx.closePath();
+      ctx.fillStyle = (state.isOverspeed && state.chimePulse) ? '#ffc214' : '#f5f5f0';
+      ctx.fill();
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // 7. Orbiting Panda Trueno AE86 car tangent on outer bezel
+      const carOrbitR = dialR + 44;
+      const carX = cx + Math.cos(speedRad) * carOrbitR;
+      const carY = cy + Math.sin(speedRad) * carOrbitR;
+      const cw = 116;
+      const ch = 56;
+      ctx.save();
+      ctx.translate(carX, carY);
+      ctx.rotate(speedRad + Math.PI / 2);
+      ctx.translate(-cw / 2, -ch / 2);
+
+      // White upper body
+      ctx.beginPath();
+      ctx.moveTo(cw * 0.06, ch * 0.64);
+      ctx.lineTo(cw * 0.14, ch * 0.36);
+      ctx.lineTo(cw * 0.32, ch * 0.18);
+      ctx.lineTo(cw * 0.60, ch * 0.18);
+      ctx.lineTo(cw * 0.74, ch * 0.42);
+      ctx.lineTo(cw * 0.94, ch * 0.48);
+      ctx.lineTo(cw * 0.96, ch * 0.68);
+      ctx.lineTo(cw * 0.06, ch * 0.68);
+      ctx.closePath();
+      ctx.fillStyle = '#f5f5f0';
+      ctx.fill();
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Black lower trim
+      ctx.fillStyle = '#1a1a1f';
+      ctx.fillRect(cw * 0.06, ch * 0.56, cw * 0.90, ch * 0.14);
+
+      // Windows
+      ctx.beginPath();
+      ctx.moveTo(cw * 0.22, ch * 0.42);
+      ctx.lineTo(cw * 0.34, ch * 0.24);
+      ctx.lineTo(cw * 0.58, ch * 0.24);
+      ctx.lineTo(cw * 0.68, ch * 0.42);
+      ctx.closePath();
+      ctx.fillStyle = '#282b34';
+      ctx.fill();
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Headlight & taillight
+      ctx.fillStyle = '#ffc214';
+      ctx.fillRect(cw * 0.87, ch * 0.41, cw * 0.09, ch * 0.10);
+      ctx.fillStyle = '#e61f2b';
+      ctx.fillRect(cw * 0.04, ch * 0.48, cw * 0.06, ch * 0.09);
+
+      // Wheels
+      for (const wx of [cw * 0.24, cw * 0.77]) {
+        ctx.beginPath();
+        ctx.arc(wx, ch * 0.74, ch * 0.17, 0, Math.PI * 2);
+        ctx.fillStyle = '#000';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(245,245,240,0.6)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(wx, ch * 0.74, ch * 0.09, 0, Math.PI * 2);
+        ctx.fillStyle = '#b8b8be';
+        ctx.fill();
+      }
       ctx.restore();
+
+      // 8. Check Engine warning light flash on overspeed
+      const eng = document.getElementById('engineLight');
+      if (eng) {
+        eng.classList.toggle('lit', state.isOverspeed);
+        eng.classList.toggle('flash', state.isOverspeed && Math.sin(nowSec * 10) < 0 && !state.chimePulse);
+      }
     }
 
     function render() {
@@ -1174,9 +1364,16 @@
 
       document.getElementById('headerPanel').classList.toggle('danger', state.isOverspeed);
       document.getElementById('gaugePanel').classList.toggle('danger', state.isOverspeed);
-      document.getElementById('gaugeModel').classList.toggle('danger', state.isOverspeed);
       document.getElementById('gaugeSpeed').classList.toggle('danger', state.isOverspeed);
       document.getElementById('gaugeUnit').classList.toggle('danger', state.isOverspeed);
+
+      const yBar = document.getElementById('yellowAlertBar');
+      if (yBar) {
+        yBar.classList.toggle('danger', state.isOverspeed);
+        yBar.textContent = state.isOverspeed
+          ? '🔔 超速预警！キンコン！叮叮叮！'
+          : `⚠ 极速提示音已就绪 · 超过${Math.round(state.threshold)}km/h触发叮叮声！`;
+      }
 
       const vignette = document.getElementById('overspeedVignette');
       vignette.classList.toggle('active', state.isOverspeed);
@@ -1317,6 +1514,10 @@
 
     window.addEventListener('resize', render);
     render();
+    (function animateLoop(ts) {
+      drawGauge(ts / 1000);
+      requestAnimationFrame(animateLoop);
+    })(performance.now());
   </script>
 </body>
 </html>

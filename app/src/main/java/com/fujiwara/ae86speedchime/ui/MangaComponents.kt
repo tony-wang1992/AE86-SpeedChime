@@ -1,6 +1,12 @@
 package com.fujiwara.ae86speedchime.ui
 
-import androidx.compose.animation.core.animateFloatAsState
+import android.graphics.Paint
+import android.graphics.Typeface
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -9,30 +15,28 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +46,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -51,6 +56,7 @@ object MangaTheme {
     val PaperWhite = Color(0xFFF5F5F0)
     val TruenoRed = Color(0xFFE61F2B)
     val AmberGlow = Color(0xFFFFC214)
+    val EngineOrange = Color(0xFFFF9F0A)
     val DimGray = Color(0xFF8C8C94)
     val ActiveGreen = Color(0xFF22C55E)
 }
@@ -88,12 +94,7 @@ fun MangaSpeedLines(
                 MangaTheme.PaperWhite.copy(alpha = baseAlpha)
             }
             val strokeWidth = if (i % 3 == 0) 2.2f * density else 1.0f * density
-            drawLine(
-                color = color,
-                start = start,
-                end = end,
-                strokeWidth = strokeWidth
-            )
+            drawLine(color = color, start = start, end = end, strokeWidth = strokeWidth)
         }
     }
 }
@@ -129,150 +130,386 @@ fun AE86SpeedGauge(
     chimePulse: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val maxGaugeSpeed = 200.0
-    val totalSegments = 36
-    val bannerScale by animateFloatAsState(
-        targetValue = if (chimePulse) 1.12f else 1.0f,
-        animationSpec = tween(durationMillis = 140),
-        label = "chime_banner_scale"
+    val maxGaugeSpeed = 180.0
+    val startAngleDeg = 135.0
+    val sweepAngleDeg = 270.0
+
+    fun angleDeg(speed: Double): Float {
+        val clamped = speed.coerceIn(0.0, maxGaugeSpeed)
+        return (startAngleDeg + (clamped / maxGaugeSpeed) * sweepAngleDeg).toFloat()
+    }
+
+    val infiniteTransition = rememberInfiniteTransition(label = "ae86_gauge_anim")
+    val animPhase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "smoke_phase"
+    )
+    val flashPhase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 420, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "engine_flash"
     )
 
+    val speedAngle = angleDeg(speedKmh)
+    val thresholdAngle = angleDeg(thresholdKmh)
+    val engineFlashBright = isOverspeed && (flashPhase > 0.45f || chimePulse)
+
     Box(
-        modifier = modifier.size(width = 300.dp, height = 285.dp),
+        modifier = modifier.size(width = 312.dp, height = 296.dp),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val center = Offset(size.width / 2f, size.height / 2f)
-            val radius = 122.dp.toPx()
+            val center = Offset(size.width / 2f, size.height / 2f + 8.dp.toPx())
+            val dialRadius = min(size.width, size.height) * 0.365f
+            val rimOuterRadius = dialRadius + 13.dp.toPx()
 
-            for (index in 0 until totalSegments) {
-                val fraction = index.toDouble() / (totalSegments - 1).toDouble()
-                val segmentSpeed = fraction * maxGaugeSpeed
-                val isLit = speedKmh >= segmentSpeed && speedKmh > 0.5
-                val isRedZone = segmentSpeed >= thresholdKmh
-                val angleDeg = (-215.0 + fraction * 250.0).toFloat()
+            // 1. Dynamic white drift smoke trailing behind the AE86 on outer rim
+            val smokeDensity = max(0.28f, min(1.0f, (speedKmh / 120.0).toFloat() + 0.28f))
+            val puffCount = 11
+            for (i in 0 until puffCount) {
+                val p = (animPhase + i.toFloat() / puffCount.toFloat()) % 1f
+                val trailDeg = speedAngle - 11f - p * (38f + smokeDensity * 36f)
+                val trailRad = trailDeg * PI / 180.0
+                val wobble = sin((animPhase * 2.0 * PI) + i * 1.7).toFloat() * (3f + p * 5f) * density
+                val smokeR = rimOuterRadius + (6f + p * 13f) * density + wobble
+                val puffCenter = Offset(
+                    x = center.x + (cos(trailRad) * smokeR).toFloat(),
+                    y = center.y + (sin(trailRad) * smokeR).toFloat()
+                )
+                val puffRadius = (6.5f + p * (12.5f * smokeDensity)) * density
+                val alpha = ((1f - p) * (0.48f + smokeDensity * 0.40f)).coerceIn(0f, 0.92f)
 
-                val color = when {
-                    !isLit -> if (isRedZone) {
-                        MangaTheme.TruenoRed.copy(alpha = 0.22f)
-                    } else {
-                        Color.White.copy(alpha = 0.14f)
-                    }
-                    isRedZone -> if (chimePulse) MangaTheme.AmberGlow else MangaTheme.TruenoRed
-                    else -> MangaTheme.PaperWhite
-                }
-
-                val segWidth = (if (isRedZone) 6.dp else 5.dp).toPx()
-                val segHeight = (if (isLit) 23.dp else 15.dp).toPx()
-
-                rotate(degrees = angleDeg + 90f, pivot = center) {
-                    drawRoundRect(
-                        color = color,
-                        topLeft = Offset(
-                            x = center.x - segWidth / 2f,
-                            y = center.y - radius - segHeight / 2f
-                        ),
-                        size = Size(segWidth, segHeight),
-                        cornerRadius = CornerRadius(segWidth / 2f, segWidth / 2f)
+                drawCircle(
+                    color = MangaTheme.PaperWhite.copy(alpha = alpha),
+                    radius = puffRadius,
+                    center = puffCenter
+                )
+                if (p < 0.65f) {
+                    drawCircle(
+                        color = Color.Black.copy(alpha = alpha * 0.35f),
+                        radius = puffRadius,
+                        center = puffCenter,
+                        style = Stroke(width = 1.dp.toPx())
                     )
                 }
             }
 
-            // Threshold marker triangle
-            val thresholdFraction = (thresholdKmh / maxGaugeSpeed).coerceIn(0.0, 1.0)
-            val thresholdAngle = (-215.0 + thresholdFraction * 250.0).toFloat()
-            val markerRadius = 142.dp.toPx()
-            val triHalf = 6.dp.toPx()
-            val triHeight = 10.dp.toPx()
+            // 2. Metallic-manga outer bezel ring & dial background
+            drawCircle(color = Color(0xFF28282E), radius = rimOuterRadius, center = center)
+            drawCircle(
+                color = MangaTheme.PaperWhite.copy(alpha = 0.78f),
+                radius = rimOuterRadius,
+                center = center,
+                style = Stroke(width = 2.2.dp.toPx())
+            )
+            drawCircle(color = Color(0xFF121216), radius = dialRadius, center = center)
+            drawCircle(
+                color = MangaTheme.PaperWhite,
+                radius = dialRadius,
+                center = center,
+                style = Stroke(width = 2.4.dp.toPx())
+            )
 
-            rotate(degrees = thresholdAngle + 90f, pivot = center) {
-                val path = Path().apply {
-                    moveTo(center.x, center.y - markerRadius + triHeight)
-                    lineTo(center.x - triHalf, center.y - markerRadius)
-                    lineTo(center.x + triHalf, center.y - markerRadius)
-                    close()
-                }
-                drawPath(path = path, color = MangaTheme.TruenoRed)
+            // 3. Red overspeed glow arc (threshold -> 180)
+            val arcInset = 11.dp.toPx()
+            val arcRadius = dialRadius - arcInset
+            drawArc(
+                color = MangaTheme.TruenoRed.copy(alpha = if (isOverspeed) 0.46f else 0.28f),
+                startAngle = thresholdAngle,
+                sweepAngle = (startAngleDeg + sweepAngleDeg).toFloat() - thresholdAngle,
+                useCenter = false,
+                topLeft = Offset(center.x - arcRadius, center.y - arcRadius),
+                size = Size(arcRadius * 2f, arcRadius * 2f),
+                style = Stroke(width = 19.dp.toPx())
+            )
+
+            // 4. Radial tick marks (0..180 every 2 km/h) & bold italic labels
+            val labelPaint = Paint().apply {
+                isAntiAlias = true
+                color = android.graphics.Color.parseColor("#F5F5F0")
+                textSize = 12.5.sp.toPx()
+                textAlign = Paint.Align.CENTER
+                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD_ITALIC)
             }
+
+            for (step in 0..180 step 2) {
+                val aDeg = angleDeg(step.toDouble())
+                val aRad = aDeg * PI / 180.0
+                val isMajor = (step % 20 == 0)
+                val isMid = (step % 10 == 0) && !isMajor
+                val isRed = step.toDouble() >= thresholdKmh
+
+                val rOuter = dialRadius - 4.dp.toPx()
+                val rInner = dialRadius - (if (isMajor) 17.dp else if (isMid) 12.dp else 8.dp).toPx()
+                val start = Offset(
+                    center.x + (cos(aRad) * rInner).toFloat(),
+                    center.y + (sin(aRad) * rInner).toFloat()
+                )
+                val end = Offset(
+                    center.x + (cos(aRad) * rOuter).toFloat(),
+                    center.y + (sin(aRad) * rOuter).toFloat()
+                )
+                val tickColor = when {
+                    isRed -> MangaTheme.TruenoRed
+                    isMajor -> MangaTheme.PaperWhite
+                    else -> MangaTheme.PaperWhite.copy(alpha = 0.65f)
+                }
+                drawLine(
+                    color = tickColor,
+                    start = start,
+                    end = end,
+                    strokeWidth = (if (isMajor) 2.5.dp else if (isMid) 1.5.dp else 1.0.dp).toPx()
+                )
+
+                if (isMajor) {
+                    val labelR = dialRadius - 30.dp.toPx()
+                    val lx = center.x + (cos(aRad) * labelR).toFloat()
+                    val ly = center.y + (sin(aRad) * labelR).toFloat() + 4.dp.toPx()
+                    drawIntoCanvas { canvas ->
+                        canvas.nativeCanvas.drawText(step.toString(), lx, ly, labelPaint)
+                    }
+                }
+            }
+
+            // 5. Sound wave arcs ((  0  )) on left and right of center digits
+            val waveBaseColor = if (isOverspeed) {
+                if (chimePulse) MangaTheme.AmberGlow else MangaTheme.TruenoRed
+            } else {
+                MangaTheme.PaperWhite
+            }
+            val waveCenter = Offset(center.x, center.y + 8.dp.toPx())
+            for (ring in 0 until 3) {
+                val rWave = (36 + ring * 9).dp.toPx()
+                val alpha = if (isOverspeed) (0.95f - ring * 0.22f) else (0.34f - ring * 0.08f)
+                val topLeft = Offset(waveCenter.x - rWave, waveCenter.y - rWave)
+                val arcSize = Size(rWave * 2f, rWave * 2f)
+                val stroke = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round)
+                drawArc(waveBaseColor.copy(alpha = alpha), 145f, 70f, false, topLeft, arcSize, style = stroke)
+                drawArc(waveBaseColor.copy(alpha = alpha), -35f, 70f, false, topLeft, arcSize, style = stroke)
+            }
+
+            // 6. Sharp white manga speedometer needle
+            val speedRad = speedAngle * PI / 180.0
+            val needleLen = dialRadius - 10.dp.toPx()
+            val tip = Offset(
+                center.x + (cos(speedRad) * needleLen).toFloat(),
+                center.y + (sin(speedRad) * needleLen).toFloat()
+            )
+            val perpRad = speedRad + PI / 2.0
+            val baseHalf = 4.8.dp.toPx()
+            val b1 = Offset(
+                center.x + (cos(perpRad) * baseHalf).toFloat(),
+                center.y + (sin(perpRad) * baseHalf).toFloat()
+            )
+            val b2 = Offset(
+                center.x - (cos(perpRad) * baseHalf).toFloat(),
+                center.y - (sin(perpRad) * baseHalf).toFloat()
+            )
+            val needlePath = Path().apply {
+                moveTo(b1.x, b1.y)
+                lineTo(tip.x, tip.y)
+                lineTo(b2.x, b2.y)
+                close()
+            }
+            drawPath(
+                path = needlePath,
+                color = if (isOverspeed && chimePulse) MangaTheme.AmberGlow else MangaTheme.PaperWhite
+            )
+            drawPath(path = needlePath, color = Color.Black, style = Stroke(width = 1.4.dp.toPx()))
+
+            // 7. Orbiting AE86 Trueno car tangent along the outer rim
+            val carOrbitR = dialRadius + 22.dp.toPx()
+            val carCenter = Offset(
+                center.x + (cos(speedRad) * carOrbitR).toFloat(),
+                center.y + (sin(speedRad) * carOrbitR).toFloat()
+            )
+            drawOrbitingAE86Car(
+                carCenter = carCenter,
+                rotationDeg = speedAngle + 90f,
+                isOverspeed = isOverspeed
+            )
         }
 
-        // Center Digital Readout
+        // 8. Center Check Engine Light + Big Italic Digital Readout
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.offset(y = 4.dp)
         ) {
-            Text(
-                text = "AE86 TRUENO",
-                color = if (isOverspeed) MangaTheme.TruenoRed else MangaTheme.DimGray,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Black,
-                fontFamily = FontFamily.Monospace,
-                letterSpacing = 2.5.sp
+            CheckEngineLightIcon(
+                isLit = isOverspeed,
+                isFlashBright = engineFlashBright,
+                modifier = Modifier.padding(bottom = 2.dp)
             )
 
             Box(contentAlignment = Alignment.Center) {
                 val speedText = speedKmh.roundToInt().toString()
                 Text(
                     text = speedText,
-                    color = if (isOverspeed) MangaTheme.TruenoRed.copy(alpha = 0.65f) else Color.Black,
-                    fontSize = 84.sp,
+                    color = Color.Black,
+                    fontSize = 62.sp,
                     fontWeight = FontWeight.Black,
                     fontStyle = FontStyle.Italic,
-                    fontFamily = FontFamily.SansSerif,
-                    modifier = Modifier.offset(x = 4.dp, y = 4.dp)
+                    modifier = Modifier.offset(x = 3.dp, y = 3.dp)
                 )
                 Text(
                     text = speedText,
                     color = if (isOverspeed) MangaTheme.TruenoRed else MangaTheme.PaperWhite,
-                    fontSize = 84.sp,
+                    fontSize = 62.sp,
                     fontWeight = FontWeight.Black,
-                    fontStyle = FontStyle.Italic,
-                    fontFamily = FontFamily.SansSerif
+                    fontStyle = FontStyle.Italic
                 )
             }
 
             Text(
                 text = "KM/H",
-                color = if (isOverspeed) MangaTheme.AmberGlow else MangaTheme.PaperWhite.copy(alpha = 0.85f),
-                fontSize = 17.sp,
+                color = if (isOverspeed) MangaTheme.AmberGlow else MangaTheme.PaperWhite,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Black,
                 fontStyle = FontStyle.Italic,
                 fontFamily = FontFamily.Monospace,
-                letterSpacing = 3.sp
+                letterSpacing = 2.sp
             )
         }
+    }
+}
 
-        // Overspeed Manga SFX Banner
-        if (isOverspeed) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 10.dp)
-                    .rotate(-4f)
-                    .scale(bannerScale)
-                    .background(MangaTheme.TruenoRed)
-                    .border(2.dp, MangaTheme.PaperWhite)
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.NotificationsActive,
-                        contentDescription = null,
-                        tint = MangaTheme.PaperWhite,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "キンコン！叮叮叮！",
-                        color = MangaTheme.PaperWhite,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Black,
-                        fontStyle = FontStyle.Italic
-                    )
+@Composable
+private fun CheckEngineLightIcon(
+    isLit: Boolean,
+    isFlashBright: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier.size(width = 42.dp, height = 28.dp)) {
+        val w = size.width
+        val h = size.height
+        val color = when {
+            !isLit -> MangaTheme.DimGray.copy(alpha = 0.24f)
+            isFlashBright -> MangaTheme.AmberGlow
+            else -> MangaTheme.EngineOrange
+        }
+
+        val enginePath = Path().apply {
+            moveTo(w * 0.24f, h * 0.32f)
+            lineTo(w * 0.68f, h * 0.32f)
+            lineTo(w * 0.75f, h * 0.44f)
+            lineTo(w * 0.86f, h * 0.44f)
+            lineTo(w * 0.90f, h * 0.50f)
+            lineTo(w * 0.90f, h * 0.74f)
+            lineTo(w * 0.86f, h * 0.80f)
+            lineTo(w * 0.74f, h * 0.80f)
+            lineTo(w * 0.68f, h * 0.88f)
+            lineTo(w * 0.32f, h * 0.88f)
+            lineTo(w * 0.24f, h * 0.76f)
+            close()
+        }
+
+        if (isLit) {
+            drawCircle(
+                color = MangaTheme.EngineOrange.copy(alpha = if (isFlashBright) 0.35f else 0.14f),
+                radius = w * 0.52f,
+                center = Offset(w * 0.52f, h * 0.56f)
+            )
+            drawPath(enginePath, color = color.copy(alpha = if (isFlashBright) 0.35f else 0.16f))
+        }
+
+        val stroke = Stroke(width = 2.3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        drawPath(enginePath, color = color, style = stroke)
+        // Top cap & neck
+        drawLine(color, Offset(w * 0.34f, h * 0.16f), Offset(w * 0.62f, h * 0.16f), stroke.width, StrokeCap.Round)
+        drawLine(color, Offset(w * 0.48f, h * 0.16f), Offset(w * 0.48f, h * 0.32f), stroke.width, StrokeCap.Round)
+        // Left intake pipe
+        drawLine(color, Offset(w * 0.12f, h * 0.40f), Offset(w * 0.12f, h * 0.72f), stroke.width, StrokeCap.Round)
+        drawLine(color, Offset(w * 0.12f, h * 0.56f), Offset(w * 0.24f, h * 0.56f), stroke.width, StrokeCap.Round)
+    }
+}
+
+private fun DrawScope.drawOrbitingAE86Car(
+    carCenter: Offset,
+    rotationDeg: Float,
+    isOverspeed: Boolean
+) {
+    val w = 62.dp.toPx()
+    val h = 30.dp.toPx()
+    rotate(degrees = rotationDeg, pivot = carCenter) {
+        translate(left = carCenter.x - w / 2f, top = carCenter.y - h / 2f) {
+            // Panda White upper body
+            val body = Path().apply {
+                moveTo(w * 0.06f, h * 0.64f)
+                lineTo(w * 0.14f, h * 0.36f)
+                lineTo(w * 0.32f, h * 0.18f)
+                lineTo(w * 0.60f, h * 0.18f)
+                lineTo(w * 0.74f, h * 0.42f)
+                lineTo(w * 0.94f, h * 0.48f)
+                lineTo(w * 0.96f, h * 0.68f)
+                lineTo(w * 0.06f, h * 0.68f)
+                close()
+            }
+            drawPath(body, color = MangaTheme.PaperWhite)
+            drawPath(body, color = Color.Black, style = Stroke(width = 1.6.dp.toPx()))
+
+            // Black panda lower skirt
+            drawRect(
+                color = Color(0xFF1A1A1F),
+                topLeft = Offset(w * 0.06f, h * 0.56f),
+                size = Size(w * 0.90f, h * 0.14f)
+            )
+
+            // Side windows
+            val win = Path().apply {
+                moveTo(w * 0.22f, h * 0.42f)
+                lineTo(w * 0.34f, h * 0.24f)
+                lineTo(w * 0.58f, h * 0.24f)
+                lineTo(w * 0.68f, h * 0.42f)
+                close()
+            }
+            drawPath(win, color = Color(0xFF282B34))
+            drawPath(win, color = Color.Black, style = Stroke(width = 1.1.dp.toPx()))
+
+            // Pop-up headlight & taillight
+            drawRoundRect(
+                color = MangaTheme.AmberGlow,
+                topLeft = Offset(w * 0.87f, h * 0.41f),
+                size = Size(w * 0.09f, h * 0.10f),
+                cornerRadius = CornerRadius(2f, 2f)
+            )
+            drawRect(
+                color = MangaTheme.TruenoRed,
+                topLeft = Offset(w * 0.04f, h * 0.48f),
+                size = Size(w * 0.06f, h * 0.09f)
+            )
+
+            // Wheels
+            val wheelR = h * 0.17f
+            for (cx in listOf(w * 0.24f, w * 0.77f)) {
+                val c = Offset(cx, h * 0.74f)
+                drawCircle(color = Color.Black, radius = wheelR, center = c)
+                drawCircle(
+                    color = MangaTheme.PaperWhite.copy(alpha = 0.6f),
+                    radius = wheelR,
+                    center = c,
+                    style = Stroke(width = 1.dp.toPx())
+                )
+                drawCircle(color = Color(0xFFB8B8BE), radius = wheelR * 0.52f, center = c)
+            }
+
+            if (isOverspeed) {
+                val beam = Path().apply {
+                    moveTo(w * 0.96f, h * 0.45f)
+                    lineTo(w * 1.06f, h * 0.36f)
+                    lineTo(w * 1.06f, h * 0.56f)
+                    close()
                 }
+                drawPath(beam, color = MangaTheme.AmberGlow.copy(alpha = 0.55f))
             }
         }
     }

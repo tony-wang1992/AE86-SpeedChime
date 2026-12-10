@@ -30,6 +30,7 @@ struct ContentView: View {
                     Spacer(minLength: 2)
                     gaugePanel(scale: gaugeScale)
                     telemetryRow
+                    alertStatusBanner
                     if speedManager.isDemoMode {
                         demoSliderPanel
                     }
@@ -198,21 +199,65 @@ struct ContentView: View {
         }
     }
 
+    // MARK: - Yellow Ready / Red Overspeed Manga Banner (Image 2)
+    private var alertStatusBanner: some View {
+        let isDanger = speedManager.isOverspeed
+        return HStack(spacing: 6) {
+            Image(systemName: isDanger ? "bell.and.waves.left.and.right.fill" : "exclamationmark.triangle.fill")
+                .font(.system(size: 13, weight: .black))
+            Text(
+                isDanger
+                    ? "超速预警！キンコン！叮叮叮！"
+                    : "极速提示音已就绪 · 超过\(Int(speedManager.speedThresholdKmh))km/h触发叮叮声！"
+            )
+            .font(.system(size: 12, weight: .black))
+            .lineLimit(1)
+        }
+        .foregroundColor(isDanger ? MangaTheme.paperWhite : MangaTheme.inkBlack)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+        .padding(.horizontal, 10)
+        .background(isDanger ? MangaTheme.truenoRed : MangaTheme.amberGlow)
+        .overlay(Rectangle().stroke(MangaTheme.inkBlack, lineWidth: 2))
+        .scaleEffect(isDanger && speedManager.chimePulse ? 1.03 : 1.0)
+        .animation(.easeOut(duration: 0.14), value: speedManager.chimePulse)
+    }
+
     // MARK: - Bottom Action Buttons
     private var controlButtons: some View {
         VStack(spacing: 10) {
             Button {
                 speedManager.toggleMonitoring()
             } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: speedManager.isMonitoring ? "stop.fill" : "location.fill")
-                    Text(speedManager.isMonitoring ? "停止监测（后台运行中）" : "开始监测车速")
-                        .font(.system(size: 17, weight: .black))
-                        .italic()
+                ZStack {
+                    // Manga speed-line accents on left & right of white CTA button
+                    if !speedManager.isMonitoring {
+                        Canvas { ctx, sz in
+                            for i in 0..<7 {
+                                let y = sz.height * (0.12 + Double(i) * 0.125)
+                                var lp = Path()
+                                lp.move(to: CGPoint(x: 0, y: y))
+                                lp.addLine(to: CGPoint(x: sz.width * 0.20, y: sz.height * 0.5))
+                                ctx.stroke(lp, with: .color(.black.opacity(0.28)), lineWidth: 1.2)
+
+                                var rp = Path()
+                                rp.move(to: CGPoint(x: sz.width, y: y))
+                                rp.addLine(to: CGPoint(x: sz.width * 0.80, y: sz.height * 0.5))
+                                ctx.stroke(rp, with: .color(.black.opacity(0.28)), lineWidth: 1.2)
+                            }
+                        }
+                    }
+
+                    HStack(spacing: 8) {
+                        Image(systemName: speedManager.isMonitoring ? "stop.fill" : "sparkles")
+                        Text(speedManager.isMonitoring ? "停止监测（后台运行中）" : "开始监测车速")
+                            .font(.system(size: 17, weight: .black))
+                            .italic()
+                    }
+                    .foregroundColor(speedManager.isMonitoring ? MangaTheme.paperWhite : MangaTheme.inkBlack)
                 }
-                .foregroundColor(speedManager.isMonitoring ? MangaTheme.paperWhite : MangaTheme.inkBlack)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 15)
+                .frame(height: 52)
                 .background(speedManager.isMonitoring ? MangaTheme.truenoRed : MangaTheme.paperWhite)
                 .overlay(Rectangle().stroke(MangaTheme.paperWhite, lineWidth: 2.5))
             }

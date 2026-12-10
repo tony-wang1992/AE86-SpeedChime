@@ -211,7 +211,7 @@ class SpeedMonitorService : Service(), LocationListener {
         val title = if (state.isOverspeed) {
             "キンコン！超速预警：$speedInt km/h"
         } else {
-            "AE86 极速叮叮 · $speedInt km/h"
+            "AE86极速提示音 · $speedInt km/h"
         }
         val text = "后台 GPS 监测中 · 预警阈值 $thresholdInt km/h"
 

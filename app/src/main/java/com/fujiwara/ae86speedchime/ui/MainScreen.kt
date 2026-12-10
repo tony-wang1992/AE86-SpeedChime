@@ -1,5 +1,6 @@
 package com.fujiwara.ae86speedchime.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,12 +19,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -31,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -173,6 +177,42 @@ fun MainScreen(
                 )
             }
 
+            // 3.5 Yellow Ready / Red Overspeed Banner (Image 2)
+            Spacer(modifier = Modifier.height(8.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(if (state.isOverspeed) MangaTheme.TruenoRed else MangaTheme.AmberGlow)
+                    .border(2.dp, MangaTheme.InkBlack)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = if (state.isOverspeed) Icons.Default.NotificationsActive else Icons.Default.Warning,
+                        contentDescription = null,
+                        tint = if (state.isOverspeed) MangaTheme.PaperWhite else MangaTheme.InkBlack,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (state.isOverspeed) {
+                            "超速预警！キンコン！叮叮叮！"
+                        } else {
+                            "极速提示音已就绪 · 超过${state.speedThresholdKmh.roundToInt()}km/h触发叮叮声！"
+                        },
+                        color = if (state.isOverspeed) MangaTheme.PaperWhite else MangaTheme.InkBlack,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
             // 4. Demo Slider Panel
             if (state.isDemoMode) {
                 Spacer(modifier = Modifier.height(10.dp))
@@ -241,18 +281,37 @@ fun MainScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .height(52.dp)
                         .background(if (state.isMonitoring) MangaTheme.TruenoRed else MangaTheme.PaperWhite)
                         .border(2.5.dp, MangaTheme.PaperWhite)
-                        .clickable { onToggleMonitoring() }
-                        .padding(vertical = 15.dp),
+                        .clickable { onToggleMonitoring() },
                     contentAlignment = Alignment.Center
                 ) {
+                    if (!state.isMonitoring) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            for (i in 0 until 7) {
+                                val y = size.height * (0.12f + i * 0.125f)
+                                drawLine(
+                                    color = Color.Black.copy(alpha = 0.28f),
+                                    start = Offset(0f, y),
+                                    end = Offset(size.width * 0.20f, size.height * 0.5f),
+                                    strokeWidth = 1.2.dp.toPx()
+                                )
+                                drawLine(
+                                    color = Color.Black.copy(alpha = 0.28f),
+                                    start = Offset(size.width, y),
+                                    end = Offset(size.width * 0.80f, size.height * 0.5f),
+                                    strokeWidth = 1.2.dp.toPx()
+                                )
+                            }
+                        }
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Icon(
-                            imageVector = if (state.isMonitoring) Icons.Default.Stop else Icons.Default.MyLocation,
+                            imageVector = if (state.isMonitoring) Icons.Default.Stop else Icons.Default.AutoAwesome,
                             contentDescription = null,
                             tint = if (state.isMonitoring) MangaTheme.PaperWhite else MangaTheme.InkBlack,
                             modifier = Modifier.size(20.dp)

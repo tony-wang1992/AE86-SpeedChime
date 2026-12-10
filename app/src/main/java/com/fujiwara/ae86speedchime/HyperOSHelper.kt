@@ -118,7 +118,7 @@ object HyperOSHelper {
                     "com.miui.powerkeeper.ui.HiddenAppsConfigActivity"
                 )
                 putExtra("package_name", context.packageName)
-                putExtra("package_label", "AE86 极速叮叮")
+                putExtra("package_label", "AE86极速提示音")
             },
             Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
                 data = Uri.parse("package:${context.packageName}")

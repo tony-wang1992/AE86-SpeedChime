@@ -14,8 +14,8 @@ android {
         applicationId = "com.fujiwara.ae86speedchime"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.3.0"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -38,12 +38,12 @@ android {
     productFlavors {
         create("universal") {
             dimension = "edition"
-            resValue("string", "app_name", "AE86 极速叮叮")
+            resValue("string", "app_name", "AE86极速提示音")
         }
         create("hyperos") {
             dimension = "edition"
             applicationIdSuffix = ".hyperos"
-            resValue("string", "app_name", "AE86 极速叮叮·澎湃")
+            resValue("string", "app_name", "AE86极速提示音·澎湃")
         }
     }
 

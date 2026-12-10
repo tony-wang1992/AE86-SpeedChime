@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="docs/app_icon.png" alt="AE86 极速叮叮" width="110" />
-  <h1>AE86 极速叮叮 (AE86 Speed Chime · 澎湃OS / Android / iOS)</h1>
+  <img src="docs/app_icon.png" alt="AE86极速提示音" width="110" />
+  <h1>AE86极速提示音 (AE86 Speed Chime · 澎湃OS / Android / iOS)</h1>
   <p><strong>头文字D漫画风格的实时 GPS 车速监测与超速「キンコン！叮叮叮！」提示音 App（含小米澎湃OS 专版）</strong></p>
 
   <p>
@@ -107,10 +107,10 @@ AE86SpeedChime/
 ### Android 端
 1. **定位权限**：首次点击「开始监测车速」时允许**精确定位**；如需长时间后台运行，在系统设置中设为 **「始终允许」**。
 2. **通知权限**（Android 13+）：允许通知，以便前台服务在通知栏显示实时车速并防止系统回收进程。
-3. **电池优化**：在「设置 → 应用管理 → AE86 极速叮叮 → 电池/省电策略」中设为 **「无限制」**（小米 HyperOS、华为 HarmonyOS、OPPO ColorOS、vivo OriginOS 强烈建议开启）。
+3. **电池优化**：在「设置 → 应用管理 → AE86极速提示音 → 电池/省电策略」中设为 **「无限制」**（小米 HyperOS、华为 HarmonyOS、OPPO ColorOS、vivo OriginOS 强烈建议开启）。
 
 ### iOS 端
-1. 首次启动允许定位后，前往 iPhone **「设置 → 隐私与安全性 → 定位服务 → AE86 极速叮叮」** 设为 **「始终」**，即可确保锁屏与切换导航 App 时持续监测并响铃。
+1. 首次启动允许定位后，前往 iPhone **「设置 → 隐私与安全性 → 定位服务 → AE86极速提示音」** 设为 **「始终」**，即可确保锁屏与切换导航 App 时持续监测并响铃。
 
 ---
 

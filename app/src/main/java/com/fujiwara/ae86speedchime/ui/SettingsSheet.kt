@@ -205,7 +205,7 @@ fun SettingsScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = state.customSoundName ?: "内置 AE86 极速叮叮声 (ae86_chime.wav)",
+                            text = state.customSoundName ?: "内置 AE86极速提示音声 (ae86_chime.wav)",
                             color = MangaTheme.AmberGlow,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
