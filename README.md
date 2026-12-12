@@ -45,10 +45,19 @@
 
 | 平台 | 成品文件 | 系统要求 | 专属特性与安装方式 |
 | :--- | :--- | :--- | :--- |
-| **车机横屏版 (8155)** | [`AE86SpeedChime-Car8155-v1.2.0.apk`](https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.2.0/AE86SpeedChime-Car8155-v1.2.0.apk) | Android 11 (API 30) / 骁龙 8155 QNX | **横屏仪表座舱 UI** + **4 路 8155 硬件声道切换 (`BUS02_NAV` / `BUS01_ALARM` / `BUS01_SYS` / `BUS00_MEDIA`)** + **10%–200% 独立数字增益**，连接 CarPlay 时后台照常响铃 |
+| **车机横屏版 (8155)** | [`AE86SpeedChime-Car8155-v1.2.0.apk`](https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.2.0/AE86SpeedChime-Car8155-v1.2.0.apk) | Android 11 (API 30) / 骁龙 8155 QNX | **全分辨率自动识别与等比自适应缩放** + **横屏仪表座舱 UI** + **4 路 8155 硬件声道切换 (`BUS02_NAV` / `BUS01_ALARM` / `BUS01_SYS` / `BUS00_MEDIA`)** + **10%–200% 独立数字增益**，连接 CarPlay 时后台照常响铃 |
 | **小米澎湃OS 专版** | [`AE86SpeedChime-HyperOS-v1.2.0.apk`](https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.2.0/AE86SpeedChime-HyperOS-v1.2.0.apk) | HyperOS 1/2/3 / MIUI | **焦点通知/超级岛协议 (`miui.focus.param`)** + 息屏 AOD + **X 轴马达同步振感** + **4×2 桌面小组件** + 一键直达澎湃自启动/神隐模式保活中心 |
 | **Android 通用版** | [`AE86SpeedChime-Android-v1.2.0.apk`](https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.2.0/AE86SpeedChime-Android-v1.2.0.apk) | Android 8.0+ | 已签名直装；含 WakeLock 后台保活 + **全机型灵动岛悬浮胶囊（上岛）** |
 | **iOS 版** | [`AE86SpeedChime-iOS-v1.2.0.ipa`](https://github.com/tony-wang1992/AE86-SpeedChime/releases/download/v1.2.0/AE86SpeedChime-iOS-v1.2.0.ipa) | iOS 16.0+ (iPhone X–18) | 静音保活音频通道 + **CarPlay 后台响铃** + **原生灵动岛 / 锁屏实时活动**，支持自签侧载安装 |
+
+---
+
+## 📝 更新日志
+
+### v1.2.0（最新更新：8155 车机横屏版分辨率自动适配）
+- **分辨率自动识别与等比自适应缩放**：新增 `AdaptiveDisplay.kt`，实时读取车机扣除顶部状态栏与底部空调栏后的实际可用窗口像素分辨率（支持 1280×720、1920×720、1920×1080、2560×1440、2880×1080、4K 及分屏模式），自动计算最优显示密度，彻底解决高分低 DPI 车机大屏字体、图标、按钮过小的问题。
+- **仪表盘自适应放大与横屏驾驶舱优化**：解除左侧 AE86 漫画表盘 `1.15f` 缩放上限，按容器可用空间等比放大至最佳占比；按宽高比动态调整左右分栏（超宽带鱼屏 40:60 / 常规宽屏 46:54），左上角显示当前识别分辨率，并优化触控按钮高度与右侧面板间距。
+- **设置页与悬浮胶囊同步适配**：调校设置页接入自适应密度与宽屏居中限宽布局（最大 `780dp`），车机版灵动岛悬浮胶囊同步等比放大。
 
 ---
 
