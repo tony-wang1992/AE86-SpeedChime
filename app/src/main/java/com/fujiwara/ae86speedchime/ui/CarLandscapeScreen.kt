@@ -72,6 +72,9 @@ fun CarLandscapeScreen(
     onToggleDuckAudio: (Boolean) -> Unit,
     onOpenSettings: () -> Unit
 ) {
+    val display = LocalAdaptiveDisplay.current
+    val leftWeight = if (display.isUltraWide) 0.40f else 0.46f
+    val rightWeight = 1f - leftWeight
     val speedIntensity = (state.displayedSpeedKmh / max(1.0, state.speedThresholdKmh))
         .toFloat()
         .coerceIn(0f, 1f)
@@ -102,14 +105,14 @@ fun CarLandscapeScreen(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // LEFT COCKPIT: Adaptive-scale Manga Speedometer + Top-Down Drift AE86
             MangaPanel(
                 modifier = Modifier
-                    .weight(0.45f)
+                    .weight(leftWeight)
                     .fillMaxHeight(),
                 borderColor = if (state.isOverspeed) MangaTheme.TruenoRed else MangaTheme.PaperWhite,
                 fillColor = MangaTheme.PanelDark.copy(alpha = 0.93f)
@@ -127,18 +130,21 @@ fun CarLandscapeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "INITIAL D // 8155",
+                            text = "INITIAL D // 8155 · ${display.windowWidthPx}×${display.windowHeightPx}",
                             color = MangaTheme.DimGray,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Black,
-                            fontFamily = FontFamily.Monospace
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "${state.audioChannel.busLabel} · ${state.audioChannel.shortLabel}",
                             color = MangaTheme.AmberGlow,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Black,
-                            fontFamily = FontFamily.Monospace
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 1
                         )
                     }
 
@@ -148,9 +154,9 @@ fun CarLandscapeScreen(
                             .fillMaxWidth(),
                         contentAlignment = Alignment.Center
                     ) {
-                        val scaleW = (maxWidth.value / 316f).coerceIn(0.65f, 1.15f)
-                        val scaleH = (maxHeight.value / 298f).coerceIn(0.65f, 1.15f)
-                        val gaugeScale = min(scaleW, scaleH)
+                        val scaleW = (maxWidth.value / 320f).coerceIn(0.65f, 2.4f)
+                        val scaleH = (maxHeight.value / 304f).coerceIn(0.65f, 2.4f)
+                        val gaugeScale = min(scaleW, scaleH) * 0.97f
                         AE86SpeedGauge(
                             speedKmh = state.displayedSpeedKmh,
                             thresholdKmh = state.speedThresholdKmh,
@@ -165,7 +171,7 @@ fun CarLandscapeScreen(
                             .fillMaxWidth()
                             .background(if (state.isOverspeed) MangaTheme.TruenoRed else MangaTheme.AmberGlow)
                             .border(2.dp, MangaTheme.InkBlack)
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -173,7 +179,7 @@ fun CarLandscapeScreen(
                                 imageVector = if (state.isOverspeed) Icons.Default.NotificationsActive else Icons.Default.Warning,
                                 contentDescription = null,
                                 tint = if (state.isOverspeed) MangaTheme.PaperWhite else MangaTheme.InkBlack,
-                                modifier = Modifier.size(15.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
@@ -183,7 +189,7 @@ fun CarLandscapeScreen(
                                     "车机后台就绪 · 超过${state.speedThresholdKmh.roundToInt()}km/h触发提示音"
                                 },
                                 color = if (state.isOverspeed) MangaTheme.PaperWhite else MangaTheme.InkBlack,
-                                fontSize = 11.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Black,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -193,10 +199,10 @@ fun CarLandscapeScreen(
                 }
             }
 
-            // RIGHT COCKPIT: Scrollable middle content + Pinned Bottom Controls (never clips on 1920x720!)
+            // RIGHT COCKPIT: Adaptive-density controls + Pinned Bottom Bar
             Column(
                 modifier = Modifier
-                    .weight(0.55f)
+                    .weight(rightWeight)
                     .fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -209,21 +215,26 @@ fun CarLandscapeScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
                             Text(
                                 text = "藤原とうふ店（8155 车机版）",
                                 color = MangaTheme.InkBlack,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Black
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Black,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(
                                     modifier = Modifier
-                                        .size(7.dp)
+                                        .size(8.dp)
                                         .background(
                                             when {
                                                 state.isDemoMode -> MangaTheme.AmberGlow
@@ -233,39 +244,43 @@ fun CarLandscapeScreen(
                                             CircleShape
                                         )
                                 )
-                                Spacer(modifier = Modifier.width(5.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = when {
                                         state.isDemoMode -> "DEMO 模拟已开启 · 可切 CarPlay 测试后台响铃"
                                         state.isMonitoring -> "8155 后台 GPS 保活中 · CarPlay 混音就绪"
                                         else -> "骁龙 8155 QNX · Android 11 车机已就绪"
                                     },
-                                    color = MangaTheme.InkBlack.copy(alpha = 0.8f),
-                                    fontSize = 10.sp,
+                                    color = MangaTheme.InkBlack.copy(alpha = 0.82f),
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontFamily = FontFamily.Monospace
+                                    fontFamily = FontFamily.Monospace,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
+
+                        Spacer(modifier = Modifier.width(8.dp))
 
                         Box(
                             modifier = Modifier
                                 .background(MangaTheme.InkBlack)
                                 .clickable { onOpenSettings() }
-                                .padding(horizontal = 12.dp, vertical = 7.dp)
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     imageVector = Icons.Default.Settings,
                                     contentDescription = "设置",
                                     tint = MangaTheme.PaperWhite,
-                                    modifier = Modifier.size(15.dp)
+                                    modifier = Modifier.size(17.dp)
                                 )
-                                Spacer(modifier = Modifier.width(4.dp))
+                                Spacer(modifier = Modifier.width(5.dp))
                                 Text(
                                     text = "调校设置",
                                     color = MangaTheme.PaperWhite,
-                                    fontSize = 12.sp,
+                                    fontSize = 13.sp,
                                     fontWeight = FontWeight.Black
                                 )
                             }
@@ -274,12 +289,13 @@ fun CarLandscapeScreen(
                 }
 
                 // 2. Scrollable Middle Area (Demo Slider appears FIRST when active!)
+                val roomyPadding = !state.isDemoMode
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(if (roomyPadding) 12.dp else 8.dp)
                 ) {
                     // Prominent Demo Speed Slider + Quick Jump Buttons right at the top when Demo Mode is ON!
                     if (state.isDemoMode) {
@@ -292,7 +308,7 @@ fun CarLandscapeScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -302,7 +318,7 @@ fun CarLandscapeScreen(
                                     Text(
                                         text = "模拟测速滑块：${state.demoSpeedKmh.roundToInt()} km/h",
                                         color = MangaTheme.AmberGlow,
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Black,
                                         fontFamily = FontFamily.Monospace
                                     )
@@ -314,12 +330,12 @@ fun CarLandscapeScreen(
                                                     .background(if (isHot) MangaTheme.TruenoRed else MangaTheme.InkBlack)
                                                     .border(1.dp, MangaTheme.PaperWhite.copy(alpha = 0.7f))
                                                     .clickable { onDemoSpeedChange(preset.toDouble()) }
-                                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                                                    .padding(horizontal = 9.dp, vertical = 4.dp)
                                             ) {
                                                 Text(
                                                     text = "$preset",
                                                     color = MangaTheme.PaperWhite,
-                                                    fontSize = 11.sp,
+                                                    fontSize = 12.sp,
                                                     fontWeight = FontWeight.Black,
                                                     fontFamily = FontFamily.Monospace
                                                 )
@@ -351,6 +367,7 @@ fun CarLandscapeScreen(
                             value = state.speedThresholdKmh.roundToInt().toString(),
                             unit = "KM/H",
                             accent = MangaTheme.TruenoRed,
+                            verticalPaddingDp = if (roomyPadding) 12 else 7,
                             modifier = Modifier.weight(1f)
                         )
                         CarTelemetryCell(
@@ -358,6 +375,7 @@ fun CarLandscapeScreen(
                             value = state.maxSpeedKmh.roundToInt().toString(),
                             unit = "KM/H",
                             accent = MangaTheme.AmberGlow,
+                            verticalPaddingDp = if (roomyPadding) 12 else 7,
                             modifier = Modifier
                                 .weight(1f)
                                 .clickable { onResetMaxSpeed() }
@@ -367,6 +385,7 @@ fun CarLandscapeScreen(
                             value = if (state.gpsAccuracy >= 0f) "±${state.gpsAccuracy.roundToInt()}" else "--",
                             unit = "M",
                             accent = MangaTheme.PaperWhite,
+                            verticalPaddingDp = if (roomyPadding) 12 else 7,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -380,8 +399,8 @@ fun CarLandscapeScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                .padding(horizontal = 12.dp, vertical = if (roomyPadding) 12.dp else 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(if (roomyPadding) 10.dp else 6.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -391,19 +410,23 @@ fun CarLandscapeScreen(
                                 Text(
                                     text = "8155 独立声道（CarPlay 推荐导航/警示声道）",
                                     color = MangaTheme.AmberGlow,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Black
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Black,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
                                 )
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = if (state.duckBackgroundAudio) "混音: 压低音乐" else "混音: 直接叠加",
                                     color = MangaTheme.PaperWhite,
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier
                                         .background(MangaTheme.InkBlack)
                                         .border(1.dp, MangaTheme.PaperWhite.copy(alpha = 0.5f))
                                         .clickable { onToggleDuckAudio(!state.duckBackgroundAudio) }
-                                        .padding(horizontal = 7.dp, vertical = 3.dp)
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
                             }
 
@@ -422,22 +445,24 @@ fun CarLandscapeScreen(
                                                 if (selected) MangaTheme.AmberGlow else MangaTheme.PaperWhite.copy(alpha = 0.45f)
                                             )
                                             .clickable { onSelectChannel(ch) }
-                                            .padding(vertical = 6.dp),
+                                            .padding(vertical = if (roomyPadding) 11.dp else 7.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                             Text(
                                                 text = ch.shortLabel,
                                                 color = if (selected) MangaTheme.InkBlack else MangaTheme.PaperWhite,
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.Black
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Black,
+                                                maxLines = 1
                                             )
                                             Text(
                                                 text = ch.busLabel,
                                                 color = if (selected) MangaTheme.TruenoRed else MangaTheme.DimGray,
-                                                fontSize = 9.sp,
+                                                fontSize = 10.sp,
                                                 fontFamily = FontFamily.Monospace,
-                                                fontWeight = FontWeight.Bold
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1
                                             )
                                         }
                                     }
@@ -457,13 +482,13 @@ fun CarLandscapeScreen(
                                         Text(
                                             text = "独立增益音量",
                                             color = MangaTheme.PaperWhite,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
                                             text = "${(state.chimeVolume * 100f).roundToInt()}%",
                                             color = MangaTheme.AmberGlow,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             fontFamily = FontFamily.Monospace,
                                             fontWeight = FontWeight.Black
                                         )
@@ -484,23 +509,23 @@ fun CarLandscapeScreen(
                                     Text(
                                         text = "声道音量 ${state.streamVolumePercent}%",
                                         color = MangaTheme.DimGray,
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold
                                     )
-                                    Spacer(modifier = Modifier.height(3.dp))
+                                    Spacer(modifier = Modifier.height(4.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Box(
                                             modifier = Modifier
                                                 .background(MangaTheme.InkBlack)
                                                 .border(1.5.dp, MangaTheme.PaperWhite)
                                                 .clickable { onAdjustStreamVolume(AudioManager.ADJUST_LOWER) }
-                                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                                .padding(horizontal = 12.dp, vertical = 7.dp)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.Remove,
                                                 contentDescription = "减小声道音量",
                                                 tint = MangaTheme.PaperWhite,
-                                                modifier = Modifier.size(16.dp)
+                                                modifier = Modifier.size(18.dp)
                                             )
                                         }
                                         Box(
@@ -508,13 +533,13 @@ fun CarLandscapeScreen(
                                                 .background(MangaTheme.InkBlack)
                                                 .border(1.5.dp, MangaTheme.PaperWhite)
                                                 .clickable { onAdjustStreamVolume(AudioManager.ADJUST_RAISE) }
-                                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                                .padding(horizontal = 12.dp, vertical = 7.dp)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.Add,
                                                 contentDescription = "增大声道音量",
                                                 tint = MangaTheme.PaperWhite,
-                                                modifier = Modifier.size(16.dp)
+                                                modifier = Modifier.size(18.dp)
                                             )
                                         }
                                     }
@@ -532,7 +557,7 @@ fun CarLandscapeScreen(
                     Box(
                         modifier = Modifier
                             .weight(1.6f)
-                            .height(48.dp)
+                            .height(54.dp)
                             .background(if (state.isMonitoring) MangaTheme.TruenoRed else MangaTheme.PaperWhite)
                             .border(2.5.dp, MangaTheme.PaperWhite)
                             .clickable { onToggleMonitoring() },
@@ -552,13 +577,13 @@ fun CarLandscapeScreen(
                                 imageVector = if (state.isMonitoring) Icons.Default.Stop else Icons.Default.AutoAwesome,
                                 contentDescription = null,
                                 tint = if (state.isMonitoring) MangaTheme.PaperWhite else MangaTheme.InkBlack,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = if (state.isMonitoring) "停止监测" else "开始监测车速",
                                 color = if (state.isMonitoring) MangaTheme.PaperWhite else MangaTheme.InkBlack,
-                                fontSize = 15.sp,
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.Black,
                                 fontStyle = FontStyle.Italic
                             )
@@ -568,7 +593,7 @@ fun CarLandscapeScreen(
                     Box(
                         modifier = Modifier
                             .weight(0.75f)
-                            .height(48.dp)
+                            .height(54.dp)
                             .background(MangaTheme.PanelDark)
                             .border(2.dp, MangaTheme.PaperWhite.copy(alpha = 0.8f))
                             .clickable { onPlayChimeOnce() },
@@ -579,13 +604,13 @@ fun CarLandscapeScreen(
                                 imageVector = Icons.Default.VolumeUp,
                                 contentDescription = null,
                                 tint = MangaTheme.PaperWhite,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(18.dp)
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
                             Text(
                                 text = "试听",
                                 color = MangaTheme.PaperWhite,
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Black
                             )
                         }
@@ -594,7 +619,7 @@ fun CarLandscapeScreen(
                     Box(
                         modifier = Modifier
                             .weight(0.95f)
-                            .height(48.dp)
+                            .height(54.dp)
                             .background(if (state.isDemoMode) MangaTheme.AmberGlow else MangaTheme.PanelDark)
                             .border(2.dp, MangaTheme.AmberGlow)
                             .clickable { onToggleDemoMode() },
@@ -605,13 +630,13 @@ fun CarLandscapeScreen(
                                 imageVector = if (state.isDemoMode) Icons.Default.Speed else Icons.Default.Tune,
                                 contentDescription = null,
                                 tint = if (state.isDemoMode) MangaTheme.InkBlack else MangaTheme.AmberGlow,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(18.dp)
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
                             Text(
                                 text = if (state.isDemoMode) "关闭模拟" else "模拟测速",
                                 color = if (state.isDemoMode) MangaTheme.InkBlack else MangaTheme.AmberGlow,
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Black
                             )
                         }
@@ -628,6 +653,7 @@ private fun CarTelemetryCell(
     value: String,
     unit: String,
     accent: Color,
+    verticalPaddingDp: Int = 7,
     modifier: Modifier = Modifier
 ) {
     MangaPanel(
@@ -638,31 +664,31 @@ private fun CarTelemetryCell(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 6.dp),
+                .padding(vertical = verticalPaddingDp.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = title,
                 color = MangaTheme.DimGray,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold
             )
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     text = value,
                     color = accent,
-                    fontSize = 19.sp,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.Black,
                     fontStyle = FontStyle.Italic
                 )
-                Spacer(modifier = Modifier.width(2.dp))
+                Spacer(modifier = Modifier.width(3.dp))
                 Text(
                     text = unit,
                     color = MangaTheme.DimGray,
-                    fontSize = 9.sp,
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.padding(bottom = 2.dp)
+                    modifier = Modifier.padding(bottom = 3.dp)
                 )
             }
         }

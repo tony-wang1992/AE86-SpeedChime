@@ -13,6 +13,8 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 class DynamicIslandOverlay(
@@ -31,12 +33,18 @@ class DynamicIslandOverlay(
     private val colorDimGray = Color.parseColor("#8C8C94")
     private val colorGreen = Color.parseColor("#22C55E")
 
-    private fun dp(value: Int): Int =
-        TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP,
-            value.toFloat(),
-            context.resources.displayMetrics
-        ).roundToInt()
+    private fun effectiveDensity(): Float {
+        val dm = context.resources.displayMetrics
+        if (!BuildConfig.IS_CAR_HEADUNIT) return dm.density
+        val longSide = max(dm.widthPixels, dm.heightPixels).toFloat()
+        val shortSide = min(dm.widthPixels, dm.heightPixels).toFloat()
+        val autoDensity = min(longSide / 880f, shortSide / 460f).coerceIn(1.0f, 4.0f)
+        return max(dm.density, autoDensity)
+    }
+
+    private fun dp(value: Int): Int = (value * effectiveDensity()).roundToInt()
+
+    private fun spPx(value: Float): Float = value * effectiveDensity()
 
     fun update(state: SpeedUiState) {
         lastState = state
@@ -117,7 +125,7 @@ class DynamicIslandOverlay(
             val leftBadge = TextView(context).apply {
                 text = if (state.isOverspeed) "🔔 AE86" else "AE86"
                 setTextColor(if (state.isOverspeed) colorTruenoRed else colorPaperWhite)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, spPx(12f))
                 setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
             }
 
@@ -128,7 +136,7 @@ class DynamicIslandOverlay(
             val speedLabel = TextView(context).apply {
                 text = "$speedInt km/h"
                 setTextColor(if (state.isOverspeed) colorTruenoRed else colorAmberGlow)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, spPx(13f))
                 setTypeface(Typeface.SANS_SERIF, Typeface.BOLD_ITALIC)
             }
 
@@ -153,20 +161,20 @@ class DynamicIslandOverlay(
             brandCol.addView(TextView(context).apply {
                 text = "藤原とうふ店（自家用）"
                 setTextColor(colorPaperWhite)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, spPx(12f))
                 setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
             })
             brandCol.addView(TextView(context).apply {
                 text = if (state.isOverspeed) "🔔 キンコン！超速预警！" else "AE86 后台 GPS 监测中"
                 setTextColor(if (state.isOverspeed) colorTruenoRed else colorGreen)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, spPx(10f))
                 setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
             })
 
             val bigSpeed = TextView(context).apply {
                 text = "$speedInt KM/H"
                 setTextColor(if (state.isOverspeed) colorTruenoRed else colorPaperWhite)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, spPx(24f))
                 setTypeface(Typeface.SANS_SERIF, Typeface.BOLD_ITALIC)
             }
 
@@ -215,7 +223,7 @@ class DynamicIslandOverlay(
             bottomRow.addView(TextView(context).apply {
                 text = "预警 $thresholdInt km/h"
                 setTextColor(colorDimGray)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, spPx(11f))
                 setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })
@@ -223,7 +231,7 @@ class DynamicIslandOverlay(
             val stopBtn = TextView(context).apply {
                 text = "停止监测"
                 setTextColor(colorPaperWhite)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, spPx(11f))
                 setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
                 setPadding(dp(10), dp(4), dp(10), dp(4))
                 background = GradientDrawable().apply {

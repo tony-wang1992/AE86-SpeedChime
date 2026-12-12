@@ -22,6 +22,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fujiwara.ae86speedchime.ui.CarLandscapeScreen
 import com.fujiwara.ae86speedchime.ui.MainScreen
+import com.fujiwara.ae86speedchime.ui.ProvideAdaptiveCarDensity
 import com.fujiwara.ae86speedchime.ui.SettingsScreen
 
 class MainActivity : ComponentActivity() {
@@ -67,8 +68,51 @@ class MainActivity : ComponentActivity() {
             }
 
             val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+            val useCarAdaptiveLayout = BuildConfig.IS_CAR_HEADUNIT || isLandscape
 
-            if (showSettings) {
+            if (useCarAdaptiveLayout) {
+                ProvideAdaptiveCarDensity {
+                    if (showSettings) {
+                        SettingsScreen(
+                            state = uiState,
+                            hasOverlayPermission = Settings.canDrawOverlays(this),
+                            isIgnoringBatteryOpt = HyperOSHelper.isIgnoringBatteryOptimizations(this),
+                            onThresholdChange = { SpeedMonitorRepository.setSpeedThreshold(it) },
+                            onVolumeChange = { SpeedMonitorRepository.setChimeVolume(it) },
+                            onIntervalChange = { SpeedMonitorRepository.setChimeInterval(it) },
+                            onIslandEnabledChange = { enabled ->
+                                SpeedMonitorRepository.setIslandEnabled(enabled)
+                                if (enabled && !Settings.canDrawOverlays(this)) {
+                                    HyperOSHelper.openOverlayPermissionSettings(this)
+                                }
+                            },
+                            onHapticEnabledChange = { SpeedMonitorRepository.setHapticEnabled(it) },
+                            onRequestOverlayPermission = { HyperOSHelper.openOverlayPermissionSettings(this) },
+                            onOpenAutoStart = { HyperOSHelper.openAutoStartSettings(this) },
+                            onOpenBatteryOpt = { HyperOSHelper.openBatteryOptimizationSettings(this) },
+                            onOpenHyperOSPermEditor = { HyperOSHelper.openHyperOSPermissionEditor(this) },
+                            onPickCustomAudio = { audioPickerLauncher.launch(arrayOf("audio/*")) },
+                            onPlayChimeOnce = { SpeedMonitorRepository.playChimeOnce() },
+                            onResetDefaultSound = { SpeedMonitorRepository.resetToDefaultSound() },
+                            onDismiss = { showSettings = false }
+                        )
+                    } else {
+                        CarLandscapeScreen(
+                            state = uiState,
+                            onToggleMonitoring = { handleToggleMonitoring(uiState.isMonitoring) },
+                            onPlayChimeOnce = { SpeedMonitorRepository.playChimeOnce() },
+                            onToggleDemoMode = { SpeedMonitorRepository.toggleDemoMode() },
+                            onDemoSpeedChange = { SpeedMonitorRepository.setDemoSpeed(it) },
+                            onResetMaxSpeed = { SpeedMonitorRepository.resetMaxSpeed() },
+                            onSelectChannel = { SpeedMonitorRepository.setAudioChannel(it) },
+                            onVolumeChange = { SpeedMonitorRepository.setChimeVolume(it) },
+                            onAdjustStreamVolume = { SpeedMonitorRepository.adjustSystemChannelVolume(it) },
+                            onToggleDuckAudio = { SpeedMonitorRepository.setDuckBackgroundAudio(it) },
+                            onOpenSettings = { showSettings = true }
+                        )
+                    }
+                }
+            } else if (showSettings) {
                 SettingsScreen(
                     state = uiState,
                     hasOverlayPermission = Settings.canDrawOverlays(this),
@@ -91,20 +135,6 @@ class MainActivity : ComponentActivity() {
                     onPlayChimeOnce = { SpeedMonitorRepository.playChimeOnce() },
                     onResetDefaultSound = { SpeedMonitorRepository.resetToDefaultSound() },
                     onDismiss = { showSettings = false }
-                )
-            } else if (BuildConfig.IS_CAR_HEADUNIT || isLandscape) {
-                CarLandscapeScreen(
-                    state = uiState,
-                    onToggleMonitoring = { handleToggleMonitoring(uiState.isMonitoring) },
-                    onPlayChimeOnce = { SpeedMonitorRepository.playChimeOnce() },
-                    onToggleDemoMode = { SpeedMonitorRepository.toggleDemoMode() },
-                    onDemoSpeedChange = { SpeedMonitorRepository.setDemoSpeed(it) },
-                    onResetMaxSpeed = { SpeedMonitorRepository.resetMaxSpeed() },
-                    onSelectChannel = { SpeedMonitorRepository.setAudioChannel(it) },
-                    onVolumeChange = { SpeedMonitorRepository.setChimeVolume(it) },
-                    onAdjustStreamVolume = { SpeedMonitorRepository.adjustSystemChannelVolume(it) },
-                    onToggleDuckAudio = { SpeedMonitorRepository.setDuckBackgroundAudio(it) },
-                    onOpenSettings = { showSettings = true }
                 )
             } else {
                 MainScreen(
